@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback, useRef } from 'react';
 import { ethers } from 'ethers';
 import SupplyChainABI from '../contracts/SupplyChain.json';
 
@@ -17,48 +17,88 @@ export const BlockchainProvider = ({ children }) => {
   const [contract, setContract] = useState(null);
   const [account, setAccount] = useState(null);
   const [connected, setConnected] = useState(false);
+  const [chainId, setChainId] = useState(null);
+  const [error, setError] = useState(null);
 
   const CONTRACT_ADDRESS = process.env.REACT_APP_CONTRACT_ADDRESS;
   const RPC_URL = process.env.REACT_APP_RPC_URL || 'http://127.0.0.1:8545';
+  const expectedChainId = process.env.REACT_APP_CHAIN_ID;
+
+  const initProvider = useCallback(async (ethereum) => {
+    try {
+      const web3Provider = new ethers.BrowserProvider(ethereum);
+      setProvider(web3Provider);
+
+      const network = await web3Provider.getNetwork();
+      const currentChainId = network.chainId.toString();
+      setChainId(currentChainId);
+
+      if (expectedChainId && currentChainId !== expectedChainId) {
+        setError(`Wrong network: chain ${currentChainId}, expected ${expectedChainId}`);
+      } else {
+        setError(null);
+      }
+
+      if (CONTRACT_ADDRESS) {
+        const contractInstance = new ethers.Contract(
+          CONTRACT_ADDRESS,
+          SupplyChainABI.abi || [],
+          web3Provider
+        );
+        setContract(contractInstance);
+      }
+    } catch (err) {
+      console.error('Provider init error:', err);
+      setError(err.message);
+    }
+  }, [CONTRACT_ADDRESS, expectedChainId]);
+
+  const initFallbackProvider = useCallback(async () => {
+    try {
+      const jsonRpcProvider = new ethers.JsonRpcProvider(RPC_URL);
+      setProvider(jsonRpcProvider);
+
+      if (CONTRACT_ADDRESS) {
+        const contractInstance = new ethers.Contract(
+          CONTRACT_ADDRESS,
+          SupplyChainABI.abi || [],
+          jsonRpcProvider
+        );
+        setContract(contractInstance);
+      }
+    } catch (err) {
+      console.error('Fallback provider init error:', err);
+    }
+  }, [CONTRACT_ADDRESS, RPC_URL]);
 
   useEffect(() => {
-    initializeProvider();
-  }, []);
+    if (window.ethereum) {
+      initProvider(window.ethereum);
 
-  const initializeProvider = async () => {
-    try {
-      // Try to connect to MetaMask first
-      if (window.ethereum) {
-        const web3Provider = new ethers.BrowserProvider(window.ethereum);
-        setProvider(web3Provider);
-
-        // Load contract
-        if (CONTRACT_ADDRESS) {
-          const contractInstance = new ethers.Contract(
-            CONTRACT_ADDRESS,
-            SupplyChainABI.abi || [],
-            web3Provider
-          );
-          setContract(contractInstance);
+      const handleAccountsChanged = (accounts) => {
+        if (accounts.length === 0) {
+          setAccount(null);
+          setConnected(false);
+        } else {
+          setAccount(accounts[0]);
         }
-      } else {
-        // Fallback to JSON-RPC provider
-        const jsonRpcProvider = new ethers.JsonRpcProvider(RPC_URL);
-        setProvider(jsonRpcProvider);
+      };
 
-        if (CONTRACT_ADDRESS) {
-          const contractInstance = new ethers.Contract(
-            CONTRACT_ADDRESS,
-            SupplyChainABI.abi || [],
-            jsonRpcProvider
-          );
-          setContract(contractInstance);
-        }
-      }
-    } catch (error) {
-      console.error('Provider initialization error:', error);
+      const handleChainChanged = () => {
+        window.location.reload();
+      };
+
+      window.ethereum.on('accountsChanged', handleAccountsChanged);
+      window.ethereum.on('chainChanged', handleChainChanged);
+
+      return () => {
+        window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
+        window.ethereum.removeListener('chainChanged', handleChainChanged);
+      };
+    } else {
+      initFallbackProvider();
     }
-  };
+  }, [initProvider, initFallbackProvider]);
 
   const connectWallet = async () => {
     try {
@@ -74,6 +114,21 @@ export const BlockchainProvider = ({ children }) => {
       setAccount(accounts[0]);
       setConnected(true);
 
+      const web3Provider = new ethers.BrowserProvider(window.ethereum);
+      setProvider(web3Provider);
+
+      const network = await web3Provider.getNetwork();
+      setChainId(network.chainId.toString());
+
+      if (CONTRACT_ADDRESS) {
+        const contractInstance = new ethers.Contract(
+          CONTRACT_ADDRESS,
+          SupplyChainABI.abi || [],
+          web3Provider
+        );
+        setContract(contractInstance);
+      }
+
       return { success: true, account: accounts[0] };
     } catch (error) {
       console.error('Wallet connection error:', error);
@@ -87,6 +142,20 @@ export const BlockchainProvider = ({ children }) => {
   const disconnectWallet = () => {
     setAccount(null);
     setConnected(false);
+  };
+
+  const switchNetwork = async (targetChainId) => {
+    if (!window.ethereum) return false;
+    try {
+      await window.ethereum.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: `0x${parseInt(targetChainId).toString(16)}` }],
+      });
+      return true;
+    } catch (err) {
+      console.error('Network switch error:', err);
+      return false;
+    }
   };
 
   const getBatch = async (batchId) => {
@@ -170,8 +239,11 @@ export const BlockchainProvider = ({ children }) => {
     contract,
     account,
     connected,
+    chainId,
+    error,
     connectWallet,
     disconnectWallet,
+    switchNetwork,
     getBatch,
     getBatchHistory,
     getQualityRecords,

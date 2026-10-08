@@ -2,8 +2,46 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
-import { LogOut, User, Menu, X } from 'lucide-react';
+import { useBlockchain } from '../context/BlockchainContext';
+import { LogOut, User, Menu, X, Wallet } from 'lucide-react';
 import Button from './Button';
+
+const WalletButton = () => {
+  const { account, connected, connectWallet, disconnectWallet } = useBlockchain();
+
+  const handleConnect = async () => {
+    await connectWallet();
+  };
+
+  if (connected && account) {
+    const short = `${account.slice(0, 6)}...${account.slice(-4)}`;
+    return (
+      <div className="flex items-center space-x-2">
+        <span className="px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
+          Connected
+        </span>
+        <button
+          onClick={disconnectWallet}
+          className="flex items-center space-x-1 px-3 py-1 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          title={account}
+        >
+          <Wallet className="w-4 h-4 text-green-600" />
+          <span className="font-mono text-xs">{short}</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      onClick={handleConnect}
+      className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition-colors"
+    >
+      <Wallet className="w-4 h-4" />
+      <span>Connect Wallet</span>
+    </button>
+  );
+};
 
 const Navbar = () => {
   const { user, logout } = useAuth();
@@ -51,6 +89,7 @@ const Navbar = () => {
           <div className="hidden md:flex items-center space-x-4">
             {user && (
               <>
+                <WalletButton />
                 <div className="flex items-center space-x-3">
                   <div
                     className={`px-3 py-1 rounded-full text-sm font-medium ${
@@ -105,6 +144,7 @@ const Navbar = () => {
           <div className="px-4 py-4 space-y-3">
             {user && (
               <>
+                <WalletButton />
                 <div className="flex items-center space-x-2">
                   <User className="w-5 h-5 text-gray-600" />
                   <span className="text-sm font-medium text-gray-700">

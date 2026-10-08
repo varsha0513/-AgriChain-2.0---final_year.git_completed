@@ -64,6 +64,7 @@ const batchSchema = new mongoose.Schema(
       type: String,
       enum: [
         'Created', 
+        'Assigned to Transport',
         'Picked Up', 
         'Picked from Farmer',
         'In Transit', 
@@ -102,6 +103,55 @@ const batchSchema = new mongoose.Schema(
       contactNumber: {
         type: String,
         default: '',
+      },
+    },
+    transportAssignment: {
+      transporter: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+      transporterAddress: {
+        type: String,
+        default: '',
+      },
+      transporterName: {
+        type: String,
+        default: '',
+      },
+      assignedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+      assignedByRole: {
+        type: String,
+        default: 'Distributor',
+      },
+      location: {
+        type: String,
+        default: '',
+      },
+      notes: {
+        type: String,
+        default: '',
+      },
+      remarks: {
+        type: String,
+        default: '',
+      },
+      deliveryAddress: {
+        type: String,
+        default: '',
+      },
+      transactionHash: {
+        type: String,
+        default: '',
+      },
+      assignedAt: {
+        type: Date,
+      },
+      exists: {
+        type: Boolean,
+        default: false,
       },
     },
     payments: {

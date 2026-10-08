@@ -20,6 +20,22 @@ router.post(
   batchController.transferBatch
 );
 
+// Assign batch to Transport Partner (Distributor only)
+router.post(
+  '/assign-transport',
+  protect,
+  authorize('Distributor'),
+  batchController.assignTransport
+);
+
+// Get transport batches assigned to current user (Transport only)
+router.get(
+  '/transport/my',
+  protect,
+  authorize('Transport'),
+  batchController.getMyTransportBatches
+);
+
 // Record quality (Authorized roles)
 router.post(
   '/quality',

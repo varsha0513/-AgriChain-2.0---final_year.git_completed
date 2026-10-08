@@ -114,6 +114,33 @@ export const batchAPI = {
   },
 
   /**
+   * Assign a batch to a transport partner (Distributor -> Transport)
+   * @param {Object} assignmentData - batchId, transporterAddress and transport details
+   * @returns {Promise} Assignment result with blockchain transaction hash
+   */
+  assignTransport: async (assignmentData) => {
+    try {
+      const response = await axios.post('/batch/assign-transport', assignmentData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  /**
+   * Get batches assigned to the current transport user
+   * @returns {Promise} Array of assigned batches
+   */
+  getMyTransportBatches: async () => {
+    try {
+      const response = await axios.get('/batch/transport/my');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  /**
    * Record quality inspection for a batch
    * @param {string} batchId - Batch identifier
    * @param {Object} qualityData - Quality metrics
@@ -149,12 +176,13 @@ export const batchAPI = {
     }
   },
 
-  createPaymentOrder: async (batchId, stage, amount) => {
+  createPaymentOrder: async (batchId, stage, amount, payerDetails = {}) => {
     try {
       const response = await axios.post('/batch/payment/order', {
         batchId,
         stage,
         amount,
+        payerDetails,
       });
       return response.data;
     } catch (error) {

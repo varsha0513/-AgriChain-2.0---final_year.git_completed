@@ -166,6 +166,71 @@ class BlockchainService {
   }
 
   /**
+   * Assign a transporter to a batch on blockchain
+   * @param {string} batchId - Batch identifier
+   * @param {string} transporterAddress - Transporter wallet address
+   * @param {string} privateKey - Distributor's private key
+   * @returns {object} Transaction details
+   */
+  async assignTransporter(batchId, transporterAddress, privateKey) {
+    try {
+      if (!this.isReady()) {
+        return this.mockTransaction('assignTransporter');
+      }
+
+      const contractWithSigner = this.getContractWithSigner(privateKey);
+
+      console.log(`📝 Assigning transporter ${transporterAddress} to batch ${batchId}...`);
+      const tx = await contractWithSigner.assignTransporter(batchId, transporterAddress);
+
+      console.log(`⏳ Transaction submitted: ${tx.hash}`);
+      const receipt = await tx.wait();
+
+      console.log(`✅ Transporter assigned on block ${receipt.blockNumber}`);
+
+      return {
+        success: true,
+        transactionHash: receipt.hash,
+        blockNumber: receipt.blockNumber,
+        blockHash: receipt.blockHash,
+        gasUsed: receipt.gasUsed.toString(),
+        timestamp: Date.now(),
+      };
+    } catch (error) {
+      console.error('❌ Blockchain assignTransporter error:', error);
+      throw new Error(`Blockchain transaction failed: ${error.message}`);
+    }
+  }
+
+  /**
+   * Get transport assignment details from blockchain
+   * @param {string} batchId - Batch identifier
+   * @returns {object|null} Transport assignment details
+   */
+  async getTransportAssignment(batchId) {
+    try {
+      if (!this.isReady()) {
+        return null;
+      }
+
+      if (typeof this.contract.getTransportAssignment !== 'function') {
+        return null;
+      }
+
+      const assignment = await this.contract.getTransportAssignment(batchId);
+      return {
+        transporter: assignment[0],
+        assignedBy: assignment[1],
+        assignedAt: Number(assignment[2]),
+        exists: assignment[3],
+      };
+    } catch (error) {
+      console.error('❌ Blockchain getTransportAssignment error:', error);
+      return null;
+    }
+  }
+
+  /**
    * Update batch status on blockchain
    * @param {string} batchId - Batch identifier
    * @param {string} status - New status

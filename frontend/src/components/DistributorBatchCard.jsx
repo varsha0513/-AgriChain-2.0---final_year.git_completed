@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import QRCode from 'react-qr-code';
 import {
   AlertCircle,
@@ -44,6 +45,7 @@ const DistributorBatchCard = ({
   onPaymentComplete,
   index = 0,
 }) => {
+  const navigate = useNavigate();
   const { getBatch } = useBlockchain();
   const [showQrPanel, setShowQrPanel] = useState(false);
   const [soldQuantity, setSoldQuantity] = useState(0);
@@ -58,9 +60,12 @@ const DistributorBatchCard = ({
     transportCompany: '',
     contactNumber: '',
     deliveryAddress: '',
+    location: '',
+    notes: '',
+    remarks: '',
   });
   const [assigningTransporter, setAssigningTransporter] = useState(false);
-  const [paymentLoadingStage, setPaymentLoadingStage] = useState('');
+  const [showAssignConfirm, setShowAssignConfirm] = useState(false);
 
   const totalQuantity = Number(batch?.quantity || 0);
   const latestGpsPoint = batch?.gpsTracking?.length
@@ -93,6 +98,8 @@ const DistributorBatchCard = ({
     : `https://maps.google.com/maps?q=${mapQuery}&z=11&t=m&output=embed`;
 
   useEffect(() => {
+    if (!assignedTransporter && !selectedTransporterAddress) return;
+
     const nextTransporterAddress = assignedTransporter?.transporterAddress || '';
     setSelectedTransporterAddress(nextTransporterAddress);
 
@@ -102,8 +109,18 @@ const DistributorBatchCard = ({
       transportCompany: assignedTransporter?.transportCompany || '',
       contactNumber: assignedTransporter?.contactNumber || '',
       deliveryAddress: assignedTransporter?.deliveryAddress || batch?.deliveryAddress || '',
+      location: assignedTransporter?.location || batch?.location || '',
+      notes: assignedTransporter?.notes || '',
+      remarks: assignedTransporter?.remarks || '',
     });
-  }, [assignedTransporter, batch?.deliveryAddress]);
+    // Only pre-fill when the assignment itself changes (stable primitive keys),
+    // not on every re-render (new object references from polling refetches).
+  }, [
+    batch.batchId,
+    assignedTransporter?.transporterAddress,
+    assignedTransporter?.exists,
+    batch?.deliveryAddress,
+  ]);
 
   useEffect(() => {
     const nextSold = Number(batch?.quantitySold || 0);
@@ -158,97 +175,33 @@ const DistributorBatchCard = ({
     }).format(Number(amount || 0));
   };
 
-  const loadRazorpayScript = () => {
-    return new Promise((resolve) => {
-      if (window.Razorpay) {
-        resolve(true);
-        return;
-      }
+  const getStageAmount = (stage) => {
+    if (stage === 'farmer') {
+      return Number(batch?.payments?.farmer?.amount || batch?.price || 0);
+    }
 
-      const script = document.createElement('script');
-      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
+    if (stage === 'transport') {
+      return Number(batch?.payments?.transport?.amount || Number(batch?.price || 0) * 0.15 || 0);
+    }
+
+    return Number(batch?.payments?.distributor?.amount || batch?.price || 0);
   };
 
-  const handleStagePayment = async (stage) => {
-    try {
-      setPaymentLoadingStage(stage);
+  const handleStagePayment = (stage) => {
+    const payeeName = stage === 'farmer'
+      ? batch?.farmer?.name || 'Farmer'
+      : batch?.currentOwner?.name || assignedTransporter?.transporterName || 'Transport Partner';
 
-      const orderResponse = await batchAPI.createPaymentOrder(batch.batchId, stage);
-      if (!orderResponse?.success) {
-        throw new Error(orderResponse?.message || 'Unable to create payment order');
-      }
-
-      const orderData = orderResponse.data;
-      const useMockPayment = Boolean(orderData?.isMockOrder || orderData?.key === 'rzp_test_mock' || String(orderData?.order?.id || '').startsWith('order_mock_'));
-
-      if (useMockPayment) {
-        await batchAPI.verifyPayment({
-          batchId: batch.batchId,
-          stage,
-          razorpay_order_id: orderData.order.id,
-        });
-
-        setVerification({ status: 'verified', message: `${orderData?.paymentMode || 'Mock Payment'} completed for ${stage} stage` });
-        if (typeof onPaymentComplete === 'function') {
-          onPaymentComplete();
-        }
-        return;
-      }
-
-      const scriptLoaded = await loadRazorpayScript();
-
-      if (!scriptLoaded || !window.Razorpay) {
-        await batchAPI.verifyPayment({
-          batchId: batch.batchId,
-          stage,
-          razorpay_order_id: orderData.order.id,
-        });
-      } else {
-        await new Promise((resolve, reject) => {
-          const rz = new window.Razorpay({
-            key: orderData.key,
-            amount: orderData.order.amount,
-            currency: orderData.order.currency,
-            name: 'AgriChain Payments',
-            description: `Payment for ${stage} stage`,
-            order_id: orderData.order.id,
-            handler: async (response) => {
-              try {
-                await batchAPI.verifyPayment({
-                  batchId: batch.batchId,
-                  stage,
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature,
-                });
-                resolve();
-              } catch (error) {
-                reject(error);
-              }
-            },
-          });
-
-          rz.on('payment.failed', (event) => {
-            reject(new Error(event?.error?.description || 'Payment failed'));
-          });
-
-          rz.open();
-        });
-      }
-
-      setVerification({ status: 'verified', message: `Payment completed for ${stage} stage` });
-      if (typeof onPaymentComplete === 'function') {
-        onPaymentComplete();
-      }
-    } catch (error) {
-      setVerification({ status: 'error', message: error?.message || `Failed to process ${stage} payment` });
-    } finally {
-      setPaymentLoadingStage('');
-    }
+    navigate('/payment/checkout', {
+      state: {
+        batchId: batch.batchId,
+        stage,
+        amount: getStageAmount(stage),
+        payeeName,
+        payeeRole: stage === 'farmer' ? 'Farmer' : 'Transport',
+        returnPath: '/dashboard/distributor',
+      },
+    });
   };
 
   const getStatusColor = (role) => {
@@ -305,6 +258,9 @@ const DistributorBatchCard = ({
       transportCompany: current.transportCompany || selectedTransporter.organization || '',
       contactNumber: current.contactNumber || selectedTransporter.phoneNumber || '',
       deliveryAddress: current.deliveryAddress || '',
+      location: current.location || '',
+      notes: current.notes || '',
+      remarks: current.remarks || '',
     }));
   }, [selectedTransporter]);
 
@@ -313,6 +269,11 @@ const DistributorBatchCard = ({
 
     if (!selectedTransporterAddress) {
       setVerification({ status: 'error', message: 'Please select a transporter first' });
+      return;
+    }
+
+    if (!event?.__confirmed) {
+      setShowAssignConfirm(true);
       return;
     }
 
@@ -327,14 +288,19 @@ const DistributorBatchCard = ({
         transportCompany: assignmentDraft.transportCompany || selectedTransporter?.organization || '',
         contactNumber: assignmentDraft.contactNumber || selectedTransporter?.phoneNumber || '',
         deliveryAddress: assignmentDraft.deliveryAddress || '',
+        location: assignmentDraft.location || batch?.location || '',
+        notes: assignmentDraft.notes || '',
+        remarks: assignmentDraft.remarks || '',
       };
 
       if (typeof onAssignTransporter === 'function') {
         await onAssignTransporter(assignmentData);
       }
 
+      setShowAssignConfirm(false);
       setVerification({ status: 'verified', message: 'Transporter assigned successfully 🚚' });
     } catch (error) {
+      setShowAssignConfirm(false);
       setVerification({ status: 'error', message: error?.message || 'Failed to assign transporter' });
     } finally {
       setAssigningTransporter(false);
@@ -626,7 +592,7 @@ const DistributorBatchCard = ({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={batch?.payments?.farmer?.status === 'Paid' || paymentLoadingStage === 'farmer'}
+              disabled={batch?.payments?.farmer?.status === 'Paid'}
               onClick={(event) => {
                 event.stopPropagation();
                 handleStagePayment('farmer');
@@ -634,14 +600,12 @@ const DistributorBatchCard = ({
               className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-60"
             >
               <CreditCard className="w-4 h-4" />
-              {paymentLoadingStage === 'farmer'
-                ? 'Processing...'
-                : (batch?.payments?.farmer?.status === 'Paid' ? 'Paid Successfully' : 'Pay Farmer')}
+              {batch?.payments?.farmer?.status === 'Paid' ? 'Paid Successfully' : 'Pay Farmer'}
             </button>
 
             <button
               type="button"
-              disabled={batch?.payments?.transport?.status === 'Paid' || paymentLoadingStage === 'transport'}
+              disabled={batch?.payments?.transport?.status === 'Paid'}
               onClick={(event) => {
                 event.stopPropagation();
                 handleStagePayment('transport');
@@ -649,9 +613,7 @@ const DistributorBatchCard = ({
               className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700 disabled:opacity-60"
             >
               <CreditCard className="w-4 h-4" />
-              {paymentLoadingStage === 'transport'
-                ? 'Processing...'
-                : (batch?.payments?.transport?.status === 'Paid' ? 'Paid Successfully' : 'Pay Transporter')}
+              {batch?.payments?.transport?.status === 'Paid' ? 'Paid Successfully' : 'Pay Transporter'}
             </button>
           </div>
         </div>
@@ -691,6 +653,7 @@ const DistributorBatchCard = ({
           </div>
 
           <AnimatePresence>
+
             {showQrPanel && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
@@ -872,6 +835,28 @@ const DistributorBatchCard = ({
                 placeholder="Delivery Address"
                 className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 md:col-span-2"
               />
+              <input
+                value={assignmentDraft.location}
+                onChange={(event) => setAssignmentDraft((current) => ({ ...current, location: event.target.value }))}
+                onClick={(event) => event.stopPropagation()}
+                placeholder="Current Location"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 md:col-span-2"
+              />
+              <input
+                value={assignmentDraft.notes}
+                onChange={(event) => setAssignmentDraft((current) => ({ ...current, notes: event.target.value }))}
+                onClick={(event) => event.stopPropagation()}
+                placeholder="Transport Notes"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 md:col-span-2"
+              />
+              <textarea
+                value={assignmentDraft.remarks}
+                onChange={(event) => setAssignmentDraft((current) => ({ ...current, remarks: event.target.value }))}
+                onClick={(event) => event.stopPropagation()}
+                placeholder="Optional Remarks"
+                rows="2"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 md:col-span-2"
+              />
             </div>
 
             <button
@@ -893,8 +878,81 @@ const DistributorBatchCard = ({
               <DetailRow label="Transport Company" value={assignedTransporter.transportCompany || 'N/A'} />
               <DetailRow label="Contact Number" value={assignedTransporter.contactNumber || 'N/A'} />
               <DetailRow label="Delivery Address" value={assignedTransporter.deliveryAddress || batch?.deliveryAddress || 'N/A'} />
+              <DetailRow label="Current Location" value={assignedTransporter.location || batch?.location || 'N/A'} />
+              {assignedTransporter.notes && <DetailRow label="Transport Notes" value={assignedTransporter.notes} />}
+              {assignedTransporter.remarks && <DetailRow label="Remarks" value={assignedTransporter.remarks} />}
             </div>
           )}
+
+          <AnimatePresence>
+            {showAssignConfirm && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setShowAssignConfirm(false);
+                }}
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                  className="bg-white rounded-2xl max-w-lg w-full shadow-2xl"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="bg-green-600 p-6 rounded-t-2xl">
+                    <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                      <Truck className="w-6 h-6" />
+                      Confirm Transport Assignment
+                    </h3>
+                    <p className="text-green-100 text-sm mt-1">Verify the details before submitting</p>
+                  </div>
+                  <div className="p-6 space-y-3 text-sm">
+                    <DetailRow label="Batch" value={batch.batchId} />
+                    <DetailRow label="Product" value={batch.productName} />
+                    <DetailRow label="Transporter" value={selectedTransporter?.name || selectedTransporterAddress} />
+                    <DetailRow label="Vehicle Number" value={assignmentDraft.vehicleNumber || 'N/A'} />
+                    <DetailRow label="Delivery Address" value={assignmentDraft.deliveryAddress || 'N/A'} />
+                    <DetailRow label="Current Location" value={assignmentDraft.location || batch?.location || 'N/A'} />
+                    {assignmentDraft.notes && <DetailRow label="Transport Notes" value={assignmentDraft.notes} />}
+                    {assignmentDraft.remarks && <DetailRow label="Remarks" value={assignmentDraft.remarks} />}
+                    <p className="text-xs text-gray-500 pt-2">
+                      This assignment will be recorded on the blockchain and stored in the database.
+                    </p>
+                  </div>
+                  <div className="flex space-x-4 p-6 border-t border-gray-200">
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setShowAssignConfirm(false);
+                      }}
+                      disabled={assigningTransporter}
+                      className="flex-1 px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-bold hover:bg-gray-300 disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        const confirmedEvent = { __confirmed: true, stopPropagation: () => {} };
+                        handleTransportAssignment(confirmedEvent);
+                      }}
+                      disabled={assigningTransporter}
+                      className="flex-1 px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 shadow-md disabled:opacity-50 flex items-center justify-center gap-2"
+                    >
+                      {assigningTransporter ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+                      {assigningTransporter ? 'Assigning...' : 'Confirm & Assign'}
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">

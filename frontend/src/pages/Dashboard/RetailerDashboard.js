@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ethers } from 'ethers';
 import QRCode from 'react-qr-code';
 import {
@@ -38,6 +38,7 @@ import SupplyChainABI from '../../contracts/SupplyChain.json';
 
 const RetailerDashboard = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('batches');
@@ -48,7 +49,6 @@ const RetailerDashboard = () => {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
   const [processingBatchId, setProcessingBatchId] = useState('');
-  const [paymentBatchId, setPaymentBatchId] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('all');
   const [paymentFromDate, setPaymentFromDate] = useState('');
   const [paymentToDate, setPaymentToDate] = useState('');
@@ -131,6 +131,12 @@ const RetailerDashboard = () => {
   useEffect(() => {
     fetchBatches();
   }, []);
+
+  useEffect(() => {
+    if (location.state?.refreshAt) {
+      fetchBatches();
+    }
+  }, [location.state?.refreshAt]);
 
   useEffect(() => {
     const resolveRetailerWallet = async () => {
@@ -458,89 +464,19 @@ const RetailerDashboard = () => {
     setShowDetailsModal(true);
   };
 
-  const loadRazorpayScript = () => {
-    return new Promise((resolve) => {
-      if (window.Razorpay) {
-        resolve(true);
-        return;
-      }
+  const openDistributorPaymentCheckout = (batch) => {
+    const distributor = getDistributorDetails(batch);
 
-      const script = document.createElement('script');
-      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
+    navigate('/payment/checkout', {
+      state: {
+        batchId: batch.batchId,
+        stage: 'distributor',
+        amount: Number(batch?.price || batch?.quantity * 10 || 0),
+        payeeName: distributor.name || 'Distributor Partner',
+        payeeRole: 'Distributor',
+        returnPath: '/dashboard/retailer',
+      },
     });
-  };
-
-  const handleDistributorPayment = async (batch) => {
-    try {
-      setPaymentBatchId(batch.batchId);
-      const orderResponse = await batchAPI.createPaymentOrder(batch.batchId, 'distributor', batch?.price || batch?.quantity * 10);
-      if (!orderResponse?.success) {
-        throw new Error(orderResponse?.message || 'Unable to create payment order');
-      }
-
-      const orderData = orderResponse.data;
-      const useMockPayment = Boolean(orderData?.isMockOrder || orderData?.key === 'rzp_test_mock' || String(orderData?.order?.id || '').startsWith('order_mock_'));
-
-      if (useMockPayment) {
-        await batchAPI.verifyPayment({
-          batchId: batch.batchId,
-          stage: 'distributor',
-          razorpay_order_id: orderData.order.id,
-        });
-
-        showNotification('success', `${orderData?.paymentMode || 'Mock Payment'} completed successfully`);
-        fetchBatches();
-        return;
-      }
-
-      const scriptLoaded = await loadRazorpayScript();
-
-      if (!scriptLoaded || !window.Razorpay) {
-        await batchAPI.verifyPayment({
-          batchId: batch.batchId,
-          stage: 'distributor',
-          razorpay_order_id: orderData.order.id,
-        });
-      } else {
-        await new Promise((resolve, reject) => {
-          const rz = new window.Razorpay({
-            key: orderData.key,
-            amount: orderData.order.amount,
-            currency: orderData.order.currency,
-            name: 'AgriChain Payments',
-            description: 'Retailer payment to Distributor',
-            order_id: orderData.order.id,
-            handler: async (response) => {
-              try {
-                await batchAPI.verifyPayment({
-                  batchId: batch.batchId,
-                  stage: 'distributor',
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature,
-                });
-                resolve();
-              } catch (error) {
-                reject(error);
-              }
-            },
-          });
-
-          rz.on('payment.failed', (event) => reject(new Error(event?.error?.description || 'Payment failed')));
-          rz.open();
-        });
-      }
-
-      showNotification('success', 'Distributor payment completed successfully');
-      fetchBatches();
-    } catch (error) {
-      showNotification('error', error?.message || 'Failed to complete distributor payment');
-    } finally {
-      setPaymentBatchId('');
-    }
   };
 
   const sectionCard = (title, subtitle, list, mode) => (
@@ -688,17 +624,13 @@ const RetailerDashboard = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDistributorPayment(batch)}
-                            disabled={paymentBatchId === batch.batchId || batch?.payments?.distributor?.status === 'Paid'}
+                            onClick={() => openDistributorPaymentCheckout(batch)}
+                            disabled={batch?.payments?.distributor?.status === 'Paid'}
                             title={distributorPaymentBlockReason || 'Pay distributor'}
                             className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-60"
                           >
                             <CreditCard className="w-4 h-4" />
-                            {paymentBatchId === batch.batchId
-                              ? 'Paying...'
-                              : (batch?.payments?.distributor?.status === 'Paid'
-                                ? 'Paid Successfully'
-                                : 'Pay Distributor')}
+                            {batch?.payments?.distributor?.status === 'Paid' ? 'Paid Successfully' : 'Pay Distributor'}
                           </button>
                         </div>
                       )}
@@ -714,6 +646,7 @@ const RetailerDashboard = () => {
 
                       <div className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
                         <div>
+
                           <p className="text-xs text-gray-500">Vehicle Number</p>
                           <p className="font-medium text-gray-900">{transport.vehicleNumber}</p>
                         </div>

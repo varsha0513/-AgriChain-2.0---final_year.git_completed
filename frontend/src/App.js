@@ -18,6 +18,8 @@ import ConsumerDashboard from './pages/Dashboard/ConsumerDashboard';
 import BatchDetails from './pages/BatchDetails';
 import QRScan from './pages/QRScan';
 import NotFound from './pages/NotFound';
+import PaymentCheckoutPage from './pages/PaymentCheckoutPage';
+import PaymentSuccessPage from './pages/PaymentSuccessPage';
 
 // Components
 import PrivateRoute from './components/PrivateRoute';
@@ -35,6 +37,22 @@ function App() {
             <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
             <Route path="/batch/:id" element={<BatchDetails />} />
             <Route path="/scan" element={<QRScan />} />
+            <Route
+              path="/payment/checkout"
+              element={
+                <PrivateRoute>
+                  <PaymentCheckoutPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/payment/success"
+              element={
+                <PrivateRoute>
+                  <PaymentSuccessPage />
+                </PrivateRoute>
+              }
+            />
 
             {/* Protected dashboard routes */}
             <Route

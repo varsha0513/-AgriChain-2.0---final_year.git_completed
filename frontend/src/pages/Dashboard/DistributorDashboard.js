@@ -490,16 +490,59 @@ const DistributorDashboard = () => {
     transportCompany,
     contactNumber,
     deliveryAddress,
+    location,
+    notes,
+    remarks,
   }) => {
     if (!transporterAddress) {
       throw new Error('Transporter address is required');
     }
 
+    const batchForAssignment = batches.find((item) => item.batchId === batchId);
+    const batchStatus = String(batchForAssignment?.status || '').toLowerCase();
+    if (['delivered', 'completed', 'final delivery'].includes(batchStatus)) {
+      throw new Error('This batch is already delivered/completed and cannot be assigned again');
+    }
+
     let transactionHash = '';
     let onChainAssignment = null;
+    let backendPersisted = false;
 
+    // 1) Persist the assignment in MongoDB via the backend API (records blockchain tx + ownership).
     try {
-      if (window.ethereum) {
+      const response = await batchAPI.assignTransport({
+        batchId,
+        transporterAddress,
+        location: location || '' ,
+        notes: notes || '',
+        remarks: remarks || '',
+        deliveryAddress: deliveryAddress || '',
+        transportDetails: {
+          vehicleNumber,
+          driverName,
+          transportCompany,
+          contactNumber,
+        },
+      });
+
+      if (response?.success) {
+        backendPersisted = true;
+        if (response.data?.blockchainTx) {
+          transactionHash = response.data.blockchainTx;
+        }
+      } else {
+        throw new Error(response?.message || 'Failed to persist transport assignment');
+      }
+    } catch (error) {
+      console.warn('Backend transport assignment fallback:', error?.message || error);
+      if (error?.message && !String(error.message).toLowerCase().includes('already assigned')) {
+        throw error;
+      }
+    }
+
+    // 2) Record the assignment on-chain directly via the browser wallet as a fallback / confirmation.
+    try {
+      if (window.ethereum && !backendPersisted) {
         const provider = new ethers.BrowserProvider(window.ethereum);
         const signer = await provider.getSigner();
         const contractAddress = process.env.REACT_APP_CONTRACT_ADDRESS || SupplyChainABI.address;
@@ -528,31 +571,8 @@ const DistributorDashboard = () => {
       console.warn('Blockchain transport assignment fallback:', error.message);
     }
 
-    const nextAssignments = {
-      ...transportAssignments,
-      [batchId]: {
-        transporterAddress: onChainAssignment?.transporterAddress || transporterAddress,
-        transporterName,
-        vehicleNumber,
-        driverName,
-        transportCompany,
-        contactNumber,
-        deliveryAddress,
-        assignedAt: onChainAssignment?.assignedAt ? new Date(onChainAssignment.assignedAt * 1000).toISOString() : new Date().toISOString(),
-        transactionHash,
-        assignedBy: onChainAssignment?.assignedBy || '',
-        exists: onChainAssignment?.exists || false,
-      },
-    };
-
-    const batchForAssignment = batches.find((item) => item.batchId === batchId);
-    const batchStatus = String(batchForAssignment?.status || '').toLowerCase();
-    if (['delivered', 'completed', 'final delivery'].includes(batchStatus)) {
-      throw new Error('This batch is already delivered/completed and cannot be assigned again');
-    }
-
-    if (batchForAssignment?.currentOwnerRole !== 'Transport') {
-      // Batch must be owned by Transport for transport-side GPS sync to publish live coordinates.
+    // 3) Ensure ownership moved to Transport so GPS sync can publish live coordinates.
+    if (!backendPersisted && batchForAssignment?.currentOwnerRole !== 'Transport') {
       const transferResponse = await batchAPI.transferBatch(
         batchId,
         transporterAddress,
@@ -571,9 +591,28 @@ const DistributorDashboard = () => {
       }
     }
 
+    const nextAssignments = {
+      ...transportAssignments,
+      [batchId]: {
+        transporterAddress: onChainAssignment?.transporterAddress || transporterAddress,
+        transporterName,
+        vehicleNumber,
+        driverName,
+        transportCompany,
+        contactNumber,
+        deliveryAddress,
+        assignedAt: onChainAssignment?.assignedAt ? new Date(onChainAssignment.assignedAt * 1000).toISOString() : new Date().toISOString(),
+        transactionHash,
+        assignedBy: onChainAssignment?.assignedBy || '',
+        exists: onChainAssignment?.exists || backendPersisted,
+      },
+    };
+
     setTransportAssignments(nextAssignments);
     localStorage.setItem('agricchain-transport-assignments', JSON.stringify(nextAssignments));
-    showNotification('success', 'Transporter assigned. Waiting for live GPS updates from transport dashboard.');
+    showNotification('success', backendPersisted
+      ? `Transporter assigned. Blockchain tx: ${transactionHash ? transactionHash.substring(0, 10) + '...' : 'recorded'}`
+      : 'Transporter assigned. Waiting for live GPS updates from transport dashboard.');
     fetchBatches();
   };
 

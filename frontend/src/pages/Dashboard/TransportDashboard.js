@@ -153,7 +153,7 @@ const TransportDashboard = () => {
     try {
       if (typeof window.ethereum !== 'undefined') {
         const provider = new ethers.BrowserProvider(window.ethereum);
-        const contractAddress = process.env.REACT_APP_CONTRACT_ADDRESS || '0x5FbDB2315678afecb367f032d93F642f64180aa3';
+        const contractAddress = process.env.REACT_APP_CONTRACT_ADDRESS || SupplyChainABI.address;
         const contractInstance = new ethers.Contract(contractAddress, SupplyChainABI.abi, provider);
         setContract(contractInstance);
         
@@ -296,17 +296,17 @@ const TransportDashboard = () => {
   };
 
   /**
-   * Fetch assigned batches - SHOW ALL BATCHES
+   * Fetch batches assigned to this transport partner
    */
   const fetchBatches = async () => {
     try {
       setLoading(true);
-      console.log('🚚 [Transport Dashboard] Fetching batches...');
-      const response = await batchAPI.getAllBatches();
-      
+      console.log('🚚 [Transport Dashboard] Fetching assigned batches...');
+      const response = await batchAPI.getMyTransportBatches();
+
       console.log('📦 [Transport Dashboard] Response:', response);
-      console.log('📊 [Transport Dashboard] Batches count:', response.data?.length || 0);
-      
+      console.log('📊 [Transport Dashboard] Assigned batches count:', response.data?.length || 0);
+
       if (response.success) {
         let nextBatches = response.data || [];
 
@@ -339,18 +339,18 @@ const TransportDashboard = () => {
           }));
         }
 
-        // Show ALL batches (not filtered by role)
+        // Only show batches assigned to this transport partner.
         setBatches(nextBatches);
         calculateStats(nextBatches);
-        console.log('✅ [Transport Dashboard] Batches set successfully:', nextBatches.length);
+        console.log('✅ [Transport Dashboard] Assigned batches set successfully:', nextBatches.length);
       } else {
-        console.error('❌ [Transport Dashboard] Failed to fetch batches:', response);
-        showNotification('error', 'Failed to fetch batches');
+        console.error('❌ [Transport Dashboard] Failed to fetch assigned batches:', response);
+        showNotification('error', 'Failed to fetch assigned batches');
       }
     } catch (error) {
-      console.error('❌ [Transport Dashboard] Error fetching batches:', error);
+      console.error('❌ [Transport Dashboard] Error fetching assigned batches:', error);
       console.error('Error details:', error.response?.data || error.message);
-      showNotification('error', 'Failed to fetch batches: ' + (error.response?.data?.message || error.message));
+      showNotification('error', 'Failed to fetch assigned batches: ' + (error.response?.data?.message || error.message));
     } finally {
       setLoading(false);
     }
@@ -781,21 +781,28 @@ const TransportDashboard = () => {
    */
   const getStatusColor = (status) => {
     const colors = {
+      'Assigned to Transport': 'bg-teal-100 text-teal-700',
       'Pending': 'bg-yellow-100 text-yellow-700',
       'Picked Up': 'bg-blue-100 text-blue-700',
+      'Picked from Farmer': 'bg-blue-100 text-blue-700',
       'In Transit': 'bg-purple-100 text-purple-700',
+      'Reached Destination': 'bg-cyan-100 text-cyan-700',
       'Delivered': 'bg-green-100 text-green-700',
+      'Delivered to Processor': 'bg-green-100 text-green-700',
+      'Delivered to Retailer': 'bg-green-100 text-green-700',
       'Created': 'bg-gray-100 text-gray-700',
     };
     return colors[status] || 'bg-gray-100 text-gray-700';
   };
 
   /**
-   * Transport status options - Enhanced with more detailed statuses
+   * Transport status options - Enhanced with full assignment workflow
    */
   const statusOptions = [
+    { value: 'Picked Up', label: 'Picked Up', icon: Package },
     { value: 'Picked from Farmer', label: 'Picked from Farmer', icon: Package },
     { value: 'In Transit', label: 'In Transit', icon: Truck },
+    { value: 'Reached Destination', label: 'Reached Destination', icon: MapPin },
     { value: 'Delivered to Processor', label: 'Delivered to Processor', icon: MapPin },
     { value: 'Delivered to Retailer', label: 'Delivered to Retailer', icon: CheckCircle },
     { value: 'Delivered', label: 'Final Delivery', icon: CheckCircle },

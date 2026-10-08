@@ -222,7 +222,9 @@ exports.transferBatch = async (req, res) => {
 
     const currentRole = String(batch.currentOwnerRole || batch.currentOwner?.role || '').toLowerCase();
     const requesterRole = String(currentUser.role || '').toLowerCase();
-    const isActualOwner = batch.currentOwner._id.toString() === currentUser._id.toString();
+    const isActualOwner = batch.currentOwner && batch.currentOwner._id
+      ? batch.currentOwner._id.toString() === currentUser._id.toString()
+      : false;
     const isDistributorWorkflowTransfer =
       requesterRole === 'distributor' && (currentRole === 'farmer' || currentRole === 'distributor');
     const isRetailerWorkflowTransfer =
@@ -335,6 +337,230 @@ exports.transferBatch = async (req, res) => {
 };
 
 /**
+ * @desc    Assign a batch to a Transport Partner (Distributor -> Transport)
+ * @route   POST /api/batch/assign-transport
+ * @access  Private (Distributor only)
+ */
+exports.assignTransport = async (req, res) => {
+  try {
+    const {
+      batchId,
+      transporterAddress,
+      location,
+      notes,
+      remarks,
+      deliveryAddress,
+      transportDetails,
+    } = req.body;
+    const distributor = req.user;
+
+    // Validate required fields
+    if (!batchId || !transporterAddress) {
+      return res.status(400).json({
+        success: false,
+        message: 'Batch ID and transporter wallet address are required',
+      });
+    }
+
+    // Find batch
+    const batch = await Batch.findOne({ batchId }).populate('currentOwner');
+    if (!batch) {
+      return res.status(404).json({
+        success: false,
+        message: 'Batch not found',
+      });
+    }
+
+    // Prevent assignment once delivery is completed.
+    if (['delivered', 'completed', 'final delivery'].includes(String(batch.status || '').toLowerCase())) {
+      return res.status(400).json({
+        success: false,
+        message: 'This batch is already delivered/completed and cannot be assigned',
+      });
+    }
+
+    // Verify the distributor is authorized to assign this batch
+    const currentRole = String(batch.currentOwnerRole || batch.currentOwner?.role || '').toLowerCase();
+    const isActualOwner = batch.currentOwner && batch.currentOwner._id
+      ? batch.currentOwner._id.toString() === distributor._id.toString()
+      : false;
+
+    if (currentRole !== 'distributor' && currentRole !== 'farmer') {
+      return res.status(403).json({
+        success: false,
+        message: 'This batch is not in a state that can be assigned to transport',
+      });
+    }
+
+    if (!isActualOwner && currentRole !== 'farmer') {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to assign this batch',
+      });
+    }
+
+    // Verify the distributor has the Distributor role
+    if (distributor.role !== 'Distributor') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only distributors can assign batches to transport',
+      });
+    }
+
+    // Check for duplicate assignment - prevent assigning if already assigned to transport
+    if (batch.transportAssignment && batch.transportAssignment.exists) {
+      return res.status(400).json({
+        success: false,
+        message: 'This batch is already assigned to a transport partner',
+      });
+    }
+
+    // Find the transport recipient and verify they have Transport role
+    const recipient = await User.findOne({
+      walletAddress: transporterAddress.toLowerCase(),
+      isActive: true,
+    });
+
+    if (!recipient) {
+      return res.status(404).json({
+        success: false,
+        message: 'Transport user not found',
+      });
+    }
+
+    if (recipient.role !== 'Transport') {
+      return res.status(400).json({
+        success: false,
+        message: 'Selected recipient is not a Transport partner',
+      });
+    }
+
+    // Execute blockchain transaction (reuse existing smart contract assignTransporter)
+    let blockchainTx = { transactionHash: 'dev-mock-assign-' + Date.now(), mock: true };
+    try {
+      if (process.env.USER_PRIVATE_KEY && process.env.CONTRACT_ADDRESS) {
+        blockchainTx = await blockchainService.assignTransporter(
+          batchId,
+          transporterAddress,
+          process.env.USER_PRIVATE_KEY
+        );
+      } else {
+        console.log('⚠️  Blockchain not configured - using mock transaction');
+      }
+    } catch (error) {
+      console.log('⚠️  Blockchain assignTransporter error (using mock):', error.message);
+      return res.status(500).json({
+        success: false,
+        message: 'Blockchain transaction failed while assigning transport',
+        error: error.message,
+      });
+    }
+
+    const assignedAt = new Date();
+    const mergedTransportDetails = {
+      vehicleNumber: transportDetails?.vehicleNumber || batch.transportDetails?.vehicleNumber || '',
+      driverName: transportDetails?.driverName || recipient.name || '',
+      transportCompany: transportDetails?.transportCompany || recipient.organization || batch.transportDetails?.transportCompany || '',
+      contactNumber: transportDetails?.contactNumber || recipient.phoneNumber || batch.transportDetails?.contactNumber || '',
+    };
+
+    // Update MongoDB record: ownership, transport assignment, status, and history
+    batch.currentOwner = recipient._id;
+    batch.currentOwnerRole = 'Transport';
+    batch.status = 'Assigned to Transport';
+    batch.transportAssignment = {
+      transporter: recipient._id,
+      transporterAddress: recipient.walletAddress,
+      transporterName: recipient.name,
+      assignedBy: distributor._id,
+      assignedByRole: 'Distributor',
+      location: location || batch.location || '',
+      notes: notes || '',
+      remarks: remarks || '',
+      deliveryAddress: deliveryAddress || batch.deliveryAddress || '',
+      transactionHash: blockchainTx.transactionHash,
+      assignedAt,
+      exists: true,
+    };
+
+    if (deliveryAddress) {
+      batch.deliveryAddress = deliveryAddress;
+    }
+
+    if (location) {
+      batch.location = location;
+    }
+
+    batch.transportDetails = mergedTransportDetails;
+
+    batch.statusHistory.push({
+      status: 'Assigned to Transport',
+      location: location || batch.location || '',
+      message: notes || `Batch assigned to transporter ${recipient.name}`,
+      blockchainHash: blockchainTx.transactionHash,
+      updatedBy: distributor._id,
+    });
+
+    await batch.save();
+
+    console.log(`✅ Batch ${batchId} assigned to transport ${recipient.name} by distributor ${distributor.name}`);
+    console.log(`   Transaction hash: ${blockchainTx.transactionHash}`);
+
+    res.status(200).json({
+      success: true,
+      message: 'Batch assigned to transport partner successfully',
+      data: {
+        batch,
+        blockchainTx: blockchainTx.transactionHash,
+      },
+    });
+  } catch (error) {
+    console.error('Assign transport error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to assign batch to transport',
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * @desc    Get transport batches assigned to the current user
+ * @route   GET /api/batch/transport/my
+ * @access  Private (Transport)
+ */
+exports.getMyTransportBatches = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    const batches = await Batch.find({
+      $or: [
+        { 'transportAssignment.transporter': userId, 'transportAssignment.exists': true },
+        { currentOwner: userId, currentOwnerRole: 'Transport' },
+      ],
+    })
+      .populate('farmer', 'name email walletAddress organization phoneNumber farmerProfile')
+      .populate('currentOwner', 'name email walletAddress role organization phoneNumber')
+      .populate('transportAssignment.assignedBy', 'name organization phoneNumber walletAddress email')
+      .populate('statusHistory.updatedBy', 'name role organization phoneNumber walletAddress')
+      .sort({ 'transportAssignment.assignedAt': -1 });
+
+    res.status(200).json({
+      success: true,
+      count: batches.length,
+      data: batches,
+    });
+  } catch (error) {
+    console.error('Get my transport batches error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get assigned transport batches',
+      error: error.message,
+    });
+  }
+};
+
+/**
  * @desc    Record quality inspection
  * @route   POST /api/batch/quality
  * @access  Private (Authorized roles)
@@ -424,6 +650,8 @@ exports.getBatch = async (req, res) => {
     const batch = await Batch.findOne({ batchId: id })
       .populate('farmer', 'name email walletAddress organization phoneNumber farmerProfile')
       .populate('currentOwner', 'name email walletAddress role organization phoneNumber')
+      .populate('transportAssignment.transporter', 'name email walletAddress role organization phoneNumber')
+      .populate('transportAssignment.assignedBy', 'name email walletAddress role organization phoneNumber')
       .populate('statusHistory.updatedBy', 'name role organization phoneNumber walletAddress')
       .populate('qualityRecords.recordedBy', 'name role');
 
@@ -509,6 +737,8 @@ exports.getAllBatches = async (req, res) => {
     const batches = await Batch.find(query)
       .populate('farmer', 'name organization walletAddress phoneNumber email farmerProfile')
       .populate('currentOwner', 'name role walletAddress phoneNumber email organization')
+      .populate('transportAssignment.transporter', 'name email walletAddress role organization phoneNumber')
+      .populate('transportAssignment.assignedBy', 'name email walletAddress role organization phoneNumber')
       .populate('statusHistory.updatedBy', 'name role phoneNumber email organization walletAddress')
       .sort({ createdAt: -1 });
 
@@ -827,6 +1057,7 @@ exports.updateTransportStatus = async (req, res) => {
         blockchainTx = await blockchainService.updateBatchStatus(
           batchId,
           status,
+          location,
           process.env.USER_PRIVATE_KEY
         );
       } else {
@@ -973,6 +1204,7 @@ exports.confirmDelivery = async (req, res) => {
         blockchainTx = await blockchainService.updateBatchStatus(
           batchId,
           'Delivered',
+          location,
           process.env.USER_PRIVATE_KEY
         );
       } else {
@@ -1087,7 +1319,7 @@ exports.getBatchTracking = async (req, res) => {
  */
 exports.createPaymentOrder = async (req, res) => {
   try {
-    const { batchId, stage, amount } = req.body;
+    const { batchId, stage, amount, payerDetails = {} } = req.body;
     const payer = req.user;
 
     if (!batchId || !stage) {
@@ -1177,6 +1409,7 @@ exports.createPaymentOrder = async (req, res) => {
         key: process.env.RAZORPAY_KEY_ID || 'rzp_test_mock',
         isMockOrder,
         paymentMode: isMockOrder ? 'Mock Payment' : 'Razorpay',
+          payerDetails,
         batchId,
         stage: normalizedStage,
         amount: payableAmount,
