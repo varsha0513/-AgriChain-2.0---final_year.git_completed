@@ -8,7 +8,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle, Circle, Truck, Package, Store, User as UserIcon } from 'lucide-react';
 
-const StatusTimeline = ({ batch, currentStatus = '' }) => {
+const StatusTimeline = ({ batch }) => {
   /**
    * Safety check for batch data
    */
@@ -64,49 +64,38 @@ const StatusTimeline = ({ batch, currentStatus = '' }) => {
   /**
    * Build timeline events from batch data
    */
+  const isRealTxHash = (hash) => /^0x[a-fA-F0-9]{64}$/.test(String(hash || '').trim());
+
   const buildTimeline = () => {
-    const events = [];
+    const history = Array.isArray(batch.statusHistory) ? batch.statusHistory : [];
 
-    // Initial creation by farmer
-    events.push({
-      id: 1,
-      role: 'farmer',
-      action: 'Batch Created',
-      user: batch.farmer?.name || batch.currentOwner?.name || 'Farmer',
-      location: batch.origin || 'Farm Location',
-      timestamp: batch.timestamp,
-      status: 'completed'
-    });
-
-    // Add transfer history
-    if (batch.history && batch.history.length > 0) {
-      batch.history.forEach((transfer, index) => {
-        events.push({
-          id: events.length + 1,
-          role: transfer.toRole || 'unknown',
-          action: `Transferred to ${transfer.toRole || 'Next Party'}`,
-          user: transfer.toName || transfer.to || 'Unknown',
-          location: transfer.location || 'Not specified',
-          timestamp: transfer.timestamp,
-          status: 'completed'
-        });
-      });
+    if (history.length > 0) {
+      return history.map((entry, index) => ({
+        id: entry._id || index + 1,
+        role: String(entry.updatedBy?.role || 'farmer').toLowerCase(),
+        action: entry.status || entry.message || 'Status update',
+        message: entry.message || '',
+        user: entry.updatedBy?.name || 'Unknown',
+        location: entry.location || 'Not specified',
+        timestamp: entry.timestamp || batch.createdAt,
+        blockchainHash: isRealTxHash(entry.blockchainHash) ? entry.blockchainHash : '',
+        status: index === history.length - 1 ? 'current' : 'completed',
+      }));
     }
 
-    // Add current status if provided
-    if (currentStatus) {
-      events.push({
-        id: events.length + 1,
-        role: batch.currentOwner?.role || 'distributor',
-        action: currentStatus,
-        user: batch.currentOwner?.name || 'Current Owner',
-        location: 'Current Location',
-        timestamp: new Date().toISOString(),
-        status: 'current'
-      });
-    }
-
-    return events;
+    return [
+      {
+        id: 1,
+        role: 'farmer',
+        action: 'Batch Created',
+        message: '',
+        user: batch.farmer?.name || batch.currentOwner?.name || 'Farmer',
+        location: batch.location || batch.farmer?.farmerProfile?.farmLocation || 'Farm Location',
+        timestamp: batch.createdAt,
+        blockchainHash: isRealTxHash(batch.blockchainTxHash) ? batch.blockchainTxHash : '',
+        status: 'current',
+      },
+    ];
   };
 
   const timeline = buildTimeline();
@@ -231,6 +220,9 @@ const StatusTimeline = ({ batch, currentStatus = '' }) => {
                   <p className="text-sm text-gray-600 mt-1">
                     by <span className="font-semibold">{event.user}</span>
                   </p>
+                  {event.message && (
+                    <p className="text-sm text-gray-600 mt-1">{event.message}</p>
+                  )}
                 </div>
                 <span className={`px-3 py-1 rounded-full text-xs font-bold bg-${color}-100 text-${color}-800 border border-${color}-200`}>
                   {event.role.toUpperCase()}
@@ -253,6 +245,12 @@ const StatusTimeline = ({ batch, currentStatus = '' }) => {
                 </svg>
                 <span>{formatTime(event.timestamp)}</span>
               </div>
+
+              {event.blockchainHash && (
+                <p className="mt-2 text-xs text-gray-500 font-mono break-all">
+                  Tx: {event.blockchainHash}
+                </p>
+              )}
 
               {/* Current Status Indicator */}
               {isCurrent && (

@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-15T04:26:47.690Z",
+  "db": "supply-chain",
+  "collections": {
+    "orders": {
+      "count": 0,
+      "historicalMarked": 0,
+      "withEscrowTxHash": 0
+    },
+    "payments": {
+      "count": 0,
+      "withAnyTxHash": 0
+    },
+    "shipments": {
+      "count": 0
+    },
+    "blockchaintransactions_order_payment_shipment": {
+      "count": 0
+    }
+  },
+  "blockchainTransactionsByEntityType": [
+    {
+      "entityType": "Batch",
+      "count": 7,
+      "historicalUnverified": 7
+    },
+    {
+      "entityType": "CropSale",
+      "count": 89,
+      "historicalUnverified": 89
+    },
+    {
+      "entityType": "Loan",
+      "count": 62,
+      "historicalUnverified": 62
+    }
+  ],
+  "conclusion": "Zero marketplace orders were marked historical because there were no Order, Payment, or Shipment documents in the supply-chain database at reconciliation time, and no BlockchainTransaction records existed for entityType Order/Payment/Shipment. Direct order escrow tx fields and indirect payment/blockchain-transaction linkage were both checked. This is correct based on actual stored records and blockchain linkage evidence.",
+  "checks": {
+    "orderSamplesReviewed": 0,
+    "paymentSamplesReviewed": 0,
+    "shipmentSamplesReviewed": 0,
+    "indirectBlockchainTxChecked": true
+  }
+}

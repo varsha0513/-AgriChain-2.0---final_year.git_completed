@@ -2,8 +2,29 @@ const Batch = require('../models/Batch');
 const User = require('../models/User');
 const crypto = require('crypto');
 const blockchainService = require('../services/blockchainService');
+const { assertRecordCurrentDeployment, buildCurrentChainMetadata } = require('../services/deploymentGenerationService');
 const ipfsService = require('../services/ipfsService');
 const qrService = require('../services/qrService');
+const { buildBatchProvenance } = require('../utils/provenance');
+const trackingService = require('../services/trackingService');
+
+const emptyChainResult = () => ({ success: false, skipped: true, transactionHash: '', mock: false });
+
+const historicalBatchMessage = (batch) =>
+  batch?.blockchain?.historicalState === 'HistoricalUnverified'
+    ? 'This batch belongs to a retired chain instance. Its historical provenance is unverified and it cannot trigger transactions on the fresh chain.'
+    : '';
+
+const recordChainWrite = async (operation, privateKey) => {
+  if (!blockchainService.isWriteConfigured(privateKey)) {
+    return emptyChainResult();
+  }
+  const result = await operation();
+  if (!result || !result.transactionHash) {
+    throw new Error('Blockchain transaction did not return a transaction hash');
+  }
+  return result;
+};
 
 let Razorpay = null;
 try {
@@ -119,29 +140,28 @@ exports.createBatch = async (req, res) => {
     // Upload to IPFS
     const ipfsHash = await ipfsService.uploadJSON(ipfsData);
 
-    // Create batch on blockchain (optional for development)
-    let blockchainTx = { transactionHash: 'dev-mock-tx-' + Date.now() };
+    // Create batch on-chain only when a signer is configured. Otherwise the
+    // action is recorded off-chain and the API says so explicitly.
+    let blockchainTx = emptyChainResult();
     try {
-      if (process.env.FARMER_PRIVATE_KEY && process.env.CONTRACT_ADDRESS) {
-        blockchainTx = await blockchainService.createBatch(
-          batchId,
-          ipfsHash,
-          process.env.FARMER_PRIVATE_KEY
-        );
-      } else {
-        console.log('⚠️  Blockchain not configured - using mock transaction');
-      }
+      blockchainTx = await recordChainWrite(
+        () => blockchainService.createBatch(batchId, ipfsHash, process.env.FARMER_PRIVATE_KEY),
+        process.env.FARMER_PRIVATE_KEY
+      );
     } catch (error) {
-      console.log('⚠️  Blockchain error (using mock):', error.message);
+      return res.status(502).json({
+        success: false,
+        message: 'Blockchain transaction failed while creating the batch',
+        error: error.message,
+      });
     }
 
     // Generate QR code
-    const contractAddress = process.env.CONTRACT_ADDRESS || 'mock-contract';
+    const contractAddress = blockchainService.getContractAddress() || process.env.CONTRACT_ADDRESS || '';
     const qrCode = await qrService.generateBatchQR(batchId, contractAddress);
 
-    // Generate public QR code URL
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    const qrCodeUrl = `${frontendUrl}/batch/${batchId}`;
+    // Generate canonical public passport URL
+    const qrCodeUrl = qrService.getPassportUrl(batchId);
 
     // Save to database
     const batch = await Batch.create({
@@ -156,7 +176,7 @@ exports.createBatch = async (req, res) => {
       ipfsHash,
       qrCode,
       qrCodeUrl,
-      blockchainTxHash: blockchainTx.transactionHash,
+      blockchainTxHash: blockchainTx.transactionHash || undefined,
       status: 'Created',
       payments: {
         farmer: {
@@ -177,7 +197,7 @@ exports.createBatch = async (req, res) => {
           status: 'Created',
           message: 'Batch created by farmer',
           updatedBy: farmer._id,
-          blockchainHash: blockchainTx.transactionHash,
+          blockchainHash: blockchainTx.transactionHash || undefined,
         },
       ],
     });
@@ -188,7 +208,8 @@ exports.createBatch = async (req, res) => {
       data: {
         batch,
         ipfsUrl: ipfsService.getGatewayUrl(ipfsHash),
-        blockchainTx: blockchainTx.transactionHash,
+        blockchainTx: blockchainTx.transactionHash || null,
+        provenance: buildBatchProvenance(batch),
       },
     });
   } catch (error) {
@@ -212,12 +233,16 @@ exports.transferBatch = async (req, res) => {
     const currentUser = req.user;
 
     // Find batch
-    const batch = await Batch.findOne({ batchId }).populate('currentOwner');
+    const batch = await Batch.findOne({ batchId }).populate('currentOwner', 'name role walletAddress organization');
     if (!batch) {
       return res.status(404).json({
         success: false,
         message: 'Batch not found',
       });
+    }
+    const historicalMessage = historicalBatchMessage(batch);
+    if (historicalMessage) {
+      return res.status(409).json({ success: false, message: historicalMessage });
     }
 
     const currentRole = String(batch.currentOwnerRole || batch.currentOwner?.role || '').toLowerCase();
@@ -264,21 +289,20 @@ exports.transferBatch = async (req, res) => {
       });
     }
 
-    // Transfer on blockchain (optional for development)
-    let blockchainTx = { transactionHash: 'dev-mock-transfer-' + Date.now() };
+    // Transfer on-chain only when a signer is configured. A failed configured
+    // transaction aborts the request so the DB cannot claim a false transfer.
+    let blockchainTx = emptyChainResult();
     try {
-      if (process.env.USER_PRIVATE_KEY && process.env.CONTRACT_ADDRESS) {
-        blockchainTx = await blockchainService.transferBatch(
-          batchId,
-          toAddress,
-          message,
-          process.env.USER_PRIVATE_KEY
-        );
-      } else {
-        console.log('⚠️  Blockchain not configured - using mock transaction');
-      }
+      blockchainTx = await recordChainWrite(
+        () => blockchainService.transferBatch(batchId, toAddress, message, process.env.USER_PRIVATE_KEY),
+        process.env.USER_PRIVATE_KEY
+      );
     } catch (error) {
-      console.log('⚠️  Blockchain error (using mock):', error.message);
+      return res.status(502).json({
+        success: false,
+        message: 'Blockchain transaction failed while transferring the batch',
+        error: error.message,
+      });
     }
 
     // Update database
@@ -308,7 +332,7 @@ exports.transferBatch = async (req, res) => {
     batch.statusHistory.push({
       status: statusLabel,
       message,
-      blockchainHash: blockchainTx.transactionHash,
+      blockchainHash: blockchainTx.transactionHash || undefined,
       updatedBy: currentUser._id,
     });
     await batch.save();
@@ -323,7 +347,8 @@ exports.transferBatch = async (req, res) => {
       message: 'Batch transferred successfully',
       data: {
         batch,
-        blockchainTx: blockchainTx.transactionHash,
+        blockchainTx: blockchainTx.transactionHash || null,
+        provenance: buildBatchProvenance(batch),
       },
     });
   } catch (error) {
@@ -363,12 +388,16 @@ exports.assignTransport = async (req, res) => {
     }
 
     // Find batch
-    const batch = await Batch.findOne({ batchId }).populate('currentOwner');
+    const batch = await Batch.findOne({ batchId }).populate('currentOwner', 'name role walletAddress organization');
     if (!batch) {
       return res.status(404).json({
         success: false,
         message: 'Batch not found',
       });
+    }
+    const historicalMessage = historicalBatchMessage(batch);
+    if (historicalMessage) {
+      return res.status(409).json({ success: false, message: historicalMessage });
     }
 
     // Prevent assignment once delivery is completed.
@@ -436,20 +465,14 @@ exports.assignTransport = async (req, res) => {
     }
 
     // Execute blockchain transaction (reuse existing smart contract assignTransporter)
-    let blockchainTx = { transactionHash: 'dev-mock-assign-' + Date.now(), mock: true };
+    let blockchainTx = emptyChainResult();
     try {
-      if (process.env.USER_PRIVATE_KEY && process.env.CONTRACT_ADDRESS) {
-        blockchainTx = await blockchainService.assignTransporter(
-          batchId,
-          transporterAddress,
-          process.env.USER_PRIVATE_KEY
-        );
-      } else {
-        console.log('⚠️  Blockchain not configured - using mock transaction');
-      }
+      blockchainTx = await recordChainWrite(
+        () => blockchainService.assignTransporter(batchId, transporterAddress, process.env.USER_PRIVATE_KEY),
+        process.env.USER_PRIVATE_KEY
+      );
     } catch (error) {
-      console.log('⚠️  Blockchain assignTransporter error (using mock):', error.message);
-      return res.status(500).json({
+      return res.status(502).json({
         success: false,
         message: 'Blockchain transaction failed while assigning transport',
         error: error.message,
@@ -478,7 +501,7 @@ exports.assignTransport = async (req, res) => {
       notes: notes || '',
       remarks: remarks || '',
       deliveryAddress: deliveryAddress || batch.deliveryAddress || '',
-      transactionHash: blockchainTx.transactionHash,
+      transactionHash: blockchainTx.transactionHash || '',
       assignedAt,
       exists: true,
     };
@@ -497,7 +520,7 @@ exports.assignTransport = async (req, res) => {
       status: 'Assigned to Transport',
       location: location || batch.location || '',
       message: notes || `Batch assigned to transporter ${recipient.name}`,
-      blockchainHash: blockchainTx.transactionHash,
+      blockchainHash: blockchainTx.transactionHash || undefined,
       updatedBy: distributor._id,
     });
 
@@ -511,7 +534,8 @@ exports.assignTransport = async (req, res) => {
       message: 'Batch assigned to transport partner successfully',
       data: {
         batch,
-        blockchainTx: blockchainTx.transactionHash,
+        blockchainTx: blockchainTx.transactionHash || null,
+        provenance: buildBatchProvenance(batch),
       },
     });
   } catch (error) {
@@ -539,9 +563,9 @@ exports.getMyTransportBatches = async (req, res) => {
         { currentOwner: userId, currentOwnerRole: 'Transport' },
       ],
     })
-      .populate('farmer', 'name email walletAddress organization phoneNumber farmerProfile')
-      .populate('currentOwner', 'name email walletAddress role organization phoneNumber')
-      .populate('transportAssignment.assignedBy', 'name organization phoneNumber walletAddress email')
+      .populate('farmer', 'name walletAddress organization farmerProfile.farmLocation')
+      .populate('currentOwner', 'name walletAddress role organization phoneNumber')
+      .populate('transportAssignment.assignedBy', 'name organization phoneNumber walletAddress')
       .populate('statusHistory.updatedBy', 'name role organization phoneNumber walletAddress')
       .sort({ 'transportAssignment.assignedAt': -1 });
 
@@ -578,6 +602,10 @@ exports.recordQuality = async (req, res) => {
         message: 'Batch not found',
       });
     }
+    const historicalMessage = historicalBatchMessage(batch);
+    if (historicalMessage) {
+      return res.status(409).json({ success: false, message: historicalMessage });
+    }
 
     // Upload quality data to IPFS
     const qualityHash = await ipfsService.uploadJSON({
@@ -590,20 +618,19 @@ exports.recordQuality = async (req, res) => {
       timestamp: new Date().toISOString(),
     });
 
-    // Record on blockchain (optional for development)
-    let blockchainTx = { transactionHash: 'dev-mock-quality-' + Date.now() };
+    // Record on-chain only when configured; fail closed on a configured failure.
+    let blockchainTx = emptyChainResult();
     try {
-      if (process.env.USER_PRIVATE_KEY && process.env.CONTRACT_ADDRESS) {
-        blockchainTx = await blockchainService.recordQuality(
-          batchId,
-          qualityHash,
-          process.env.USER_PRIVATE_KEY
-        );
-      } else {
-        console.log('⚠️  Blockchain not configured - using mock transaction');
-      }
+      blockchainTx = await recordChainWrite(
+        () => blockchainService.recordQuality(batchId, qualityHash, process.env.USER_PRIVATE_KEY),
+        process.env.USER_PRIVATE_KEY
+      );
     } catch (error) {
-      console.log('⚠️  Blockchain error (using mock):', error.message);
+      return res.status(502).json({
+        success: false,
+        message: 'Blockchain transaction failed while recording the quality inspection',
+        error: error.message,
+      });
     }
 
     // Update database
@@ -615,6 +642,7 @@ exports.recordQuality = async (req, res) => {
       status: batch.status,
       message: 'Quality inspection recorded',
       updatedBy: inspector._id,
+      blockchainHash: blockchainTx.transactionHash || undefined,
     });
     await batch.save();
 
@@ -624,7 +652,8 @@ exports.recordQuality = async (req, res) => {
       data: {
         qualityHash,
         ipfsUrl: ipfsService.getGatewayUrl(qualityHash),
-        blockchainTx: blockchainTx.transactionHash,
+        blockchainTx: blockchainTx.transactionHash || null,
+        provenance: buildBatchProvenance(batch),
       },
     });
   } catch (error) {
@@ -647,12 +676,13 @@ exports.getBatch = async (req, res) => {
     const { id } = req.params;
 
     // Get from database
+    // Public endpoint: expose only non-sensitive provenance/contact fields.
     const batch = await Batch.findOne({ batchId: id })
-      .populate('farmer', 'name email walletAddress organization phoneNumber farmerProfile')
-      .populate('currentOwner', 'name email walletAddress role organization phoneNumber')
-      .populate('transportAssignment.transporter', 'name email walletAddress role organization phoneNumber')
-      .populate('transportAssignment.assignedBy', 'name email walletAddress role organization phoneNumber')
-      .populate('statusHistory.updatedBy', 'name role organization phoneNumber walletAddress')
+      .populate('farmer', 'name organization walletAddress farmerProfile.farmLocation farmerProfile.cropType')
+      .populate('currentOwner', 'name walletAddress role organization')
+      .populate('transportAssignment.transporter', 'name walletAddress role organization')
+      .populate('transportAssignment.assignedBy', 'name walletAddress role organization')
+      .populate('statusHistory.updatedBy', 'name role organization walletAddress')
       .populate('qualityRecords.recordedBy', 'name role');
 
     if (!batch) {
@@ -679,11 +709,13 @@ exports.getBatch = async (req, res) => {
       console.log('⚠️  Could not fetch blockchain data:', error.message);
     }
 
+    const onChainVerified = Boolean(blockchainData && blockchainData.verified);
     res.status(200).json({
       success: true,
       data: {
         batch,
         blockchain: blockchainData,
+        provenance: buildBatchProvenance(batch, { onChainVerified }),
         ipfsUrl: ipfsService.getGatewayUrl(batch.ipfsHash),
       },
     });
@@ -735,11 +767,11 @@ exports.getAllBatches = async (req, res) => {
     }
 
     const batches = await Batch.find(query)
-      .populate('farmer', 'name organization walletAddress phoneNumber email farmerProfile')
-      .populate('currentOwner', 'name role walletAddress phoneNumber email organization')
-      .populate('transportAssignment.transporter', 'name email walletAddress role organization phoneNumber')
-      .populate('transportAssignment.assignedBy', 'name email walletAddress role organization phoneNumber')
-      .populate('statusHistory.updatedBy', 'name role phoneNumber email organization walletAddress')
+      .populate('farmer', 'name organization walletAddress phoneNumber email farmerProfile.farmLocation')
+      .populate('currentOwner', 'name role walletAddress phoneNumber organization')
+      .populate('transportAssignment.transporter', 'name walletAddress role organization phoneNumber')
+      .populate('transportAssignment.assignedBy', 'name walletAddress role organization phoneNumber')
+      .populate('statusHistory.updatedBy', 'name role phoneNumber organization walletAddress')
       .sort({ createdAt: -1 });
 
     console.log(`📦 Fetching batches for ${userRole}: ${batches.length} found`);
@@ -748,13 +780,99 @@ exports.getAllBatches = async (req, res) => {
     res.status(200).json({
       success: true,
       count: batches.length,
-      data: batches,
+      data: batches.map((batch) => ({
+        ...batch.toObject(),
+        provenance: buildBatchProvenance(batch),
+      })),
     });
   } catch (error) {
     console.error('Get all batches error:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to get batches',
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * @desc    Get marketplace listings (available produce) - additive read-only view
+ * @route   GET /api/batch/marketplace
+ * @access  Public
+ */
+exports.getMarketplaceBatches = async (req, res) => {
+  try {
+    const { search = '', crop, unit } = req.query;
+
+    const query = {
+      status: { $nin: ['Completed', 'Rejected by Retailer'] },
+    };
+
+    if (search && String(search).trim()) {
+      const term = String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query.$or = [
+        { batchId: { $regex: term, $options: 'i' } },
+        { productName: { $regex: term, $options: 'i' } },
+      ];
+    }
+
+    if (crop && String(crop).trim()) {
+      const cropTerm = String(crop).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query.productName = { $regex: cropTerm, $options: 'i' };
+    }
+
+    if (unit && String(unit).trim()) {
+      query.unit = unit;
+    }
+
+    const batches = await Batch.find(query)
+      .populate('farmer', 'name organization walletAddress farmerProfile.farmLocation')
+      .populate('currentOwner', 'name role organization')
+      .sort({ createdAt: -1 })
+      .limit(200);
+
+    const listings = batches.map((batch) => {
+      const total = Number(batch.quantity || 0);
+      const sold = Number(batch.quantitySold || 0);
+      const availableQuantity = Math.max(total - sold, 0);
+      const price = Number(batch.price || 0);
+
+      return {
+        batchId: batch.batchId,
+        productName: batch.productName,
+        quantity: total,
+        quantitySold: sold,
+        availableQuantity,
+        unit: batch.unit,
+        price,
+        pricePerUnit: total > 0 ? Number((price / total).toFixed(2)) : null,
+        status: batch.status,
+        location: batch.location,
+        origin: batch.farmer?.farmerProfile?.farmLocation || batch.location || '',
+        farmer: batch.farmer
+          ? {
+              id: batch.farmer._id,
+              name: batch.farmer.name,
+              organization: batch.farmer.organization,
+            }
+          : null,
+        currentOwnerRole: batch.currentOwnerRole,
+        qrCodeUrl: batch.qrCodeUrl,
+        createdAt: batch.createdAt,
+        updatedAt: batch.updatedAt,
+      };
+    });
+
+    res.status(200).json({
+      success: true,
+      count: listings.length,
+      data: listings,
+    });
+  } catch (error) {
+    console.error('Get marketplace batches error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get marketplace listings',
       error: error.message,
     });
   }
@@ -837,6 +955,26 @@ exports.updateQuantitySold = async (req, res) => {
   }
 };
 
+const isBatchTrackingManager = (batch, user) => {
+  if (!user) return false;
+  if (user.role === 'Admin') return true;
+  if (user.role !== 'Transport') return false;
+  const transporterId = batch?.shipment?.transporter;
+  if (transporterId && String(transporterId) === String(user._id)) return true;
+  return batch?.currentOwnerRole === 'Transport';
+};
+
+const upsertBatchTrackingAnalytics = (batch) => {
+  const analytics = trackingService.summarizeTracking(batch.gpsTracking || [], batch.tracking || {});
+  batch.trackingAnalytics = {
+    pingCount: analytics.pingCount,
+    distanceMeters: analytics.distanceMeters,
+    suspiciousPingCount: analytics.suspiciousPingCount,
+    lastComputedAt: new Date(),
+  };
+  return analytics;
+};
+
 /**
  * @desc    Update live transport location for a batch
  * @route   POST /api/batch/transport/location
@@ -854,10 +992,10 @@ exports.updateTransportLocation = async (req, res) => {
       });
     }
 
-    if (transport.role !== 'Transport') {
+    if (!['Transport', 'Admin'].includes(transport.role)) {
       return res.status(403).json({
         success: false,
-        message: 'Only Transport users can update live location',
+        message: 'Only Transport users or an Admin can update live location',
       });
     }
 
@@ -869,24 +1007,76 @@ exports.updateTransportLocation = async (req, res) => {
       });
     }
 
-    batch.location = location || batch.location || 'In Transit';
-    batch.gpsTracking = batch.gpsTracking || [];
-    batch.gpsTracking.push({
-      latitude: coordinates.latitude,
-      longitude: coordinates.longitude,
-      location: location || batch.location || 'In Transit',
-      timestamp: new Date(),
-    });
+    if (!isBatchTrackingManager(batch, transport)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the assigned transporter can update this batch location',
+      });
+    }
 
+    if (batch.tracking?.status !== 'active') {
+      return res.status(409).json({
+        success: false,
+        message: 'Tracking is not active for this batch. Start tracking with explicit consent first.',
+      });
+    }
+
+    let point;
+    try {
+      point = trackingService.validateTrackingPoint({
+        ...coordinates,
+        location,
+        source: coordinates.source || 'device',
+        recordedAt: coordinates.recordedAt,
+      });
+    } catch (validationError) {
+      return res.status(400).json({ success: false, message: validationError.message });
+    }
+
+    batch.gpsTracking = batch.gpsTracking || [];
+    const previous = batch.gpsTracking[batch.gpsTracking.length - 1] || null;
+    const evaluated = trackingService.evaluateTrackingPoint({ point, previous });
+    const ping = {
+      latitude: evaluated.latitude,
+      longitude: evaluated.longitude,
+      location: point.locationLabel || location || batch.location || 'In Transit',
+      accuracy: evaluated.accuracy,
+      speedMps: evaluated.computedSpeedMps,
+      heading: evaluated.heading,
+      source: evaluated.source,
+      distanceFromPreviousMeters: evaluated.distanceFromPreviousMeters,
+      suspicious: evaluated.suspicious,
+      flags: evaluated.flags,
+      recordedAt: evaluated.recordedAt,
+      timestamp: evaluated.recordedAt,
+    };
+    batch.gpsTracking.push(ping);
+    batch.location = ping.location;
+    batch.tracking.lastPingAt = ping.recordedAt;
+
+    const fence = trackingService.geofenceStatus(batch.geofence, ping);
+    if (fence) {
+      batch.geofence.inside = fence.inside;
+      batch.geofence.lastEvaluatedAt = new Date();
+      if (fence.event === 'entered') batch.geofence.enteredAt = new Date();
+      if (fence.event === 'exited') batch.geofence.exitedAt = new Date();
+    }
+
+    upsertBatchTrackingAnalytics(batch);
     await batch.save();
 
     return res.status(200).json({
       success: true,
-      message: 'Live location updated',
+      message: evaluated.suspicious
+        ? 'Live location recorded, but this point was flagged for review'
+        : 'Live location updated',
       data: {
         batchId: batch.batchId,
         lastLocation: batch.location,
-        gpsPoint: batch.gpsTracking[batch.gpsTracking.length - 1],
+        gpsPoint: ping,
+        flags: evaluated.flags,
+        geofence: fence,
+        analytics: batch.trackingAnalytics,
       },
     });
   } catch (error) {
@@ -896,6 +1086,154 @@ exports.updateTransportLocation = async (req, res) => {
       message: 'Failed to update live location',
       error: error.message,
     });
+  }
+};
+
+const transitionBatchTracking = (action) => async (req, res) => {
+  try {
+    const batchId = req.body.batchId || req.params.id;
+    const batch = await Batch.findOne({ batchId });
+    if (!batch) {
+      return res.status(404).json({ success: false, message: 'Batch not found' });
+    }
+    if (!isBatchTrackingManager(batch, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to manage this batch tracking' });
+    }
+
+    batch.tracking = batch.tracking || { status: 'not-started' };
+    const current = batch.tracking.status || 'not-started';
+
+    if (action === 'start') {
+      if (req.body.consent !== true) {
+        return res.status(400).json({
+          success: false,
+          message: 'Explicit consent is required before location tracking can start',
+        });
+      }
+      if (current === 'active') {
+        return res.status(200).json({ success: true, message: 'Tracking already active', data: { tracking: batch.tracking } });
+      }
+      batch.tracking.status = 'active';
+      batch.tracking.consent = true;
+      batch.tracking.consentAt = new Date();
+      batch.tracking.consentBy = req.user._id;
+      batch.tracking.startedAt = new Date();
+      batch.tracking.stoppedAt = undefined;
+      batch.tracking.pausedAt = undefined;
+      if (req.body.intervalSeconds) {
+        const interval = Number(req.body.intervalSeconds);
+        if (interval >= 5 && interval <= 3600) batch.tracking.intervalSeconds = interval;
+      }
+    } else if (action === 'pause') {
+      if (current !== 'active') {
+        return res.status(409).json({ success: false, message: 'Only active tracking can be paused' });
+      }
+      batch.tracking.status = 'paused';
+      batch.tracking.pausedAt = new Date();
+    } else if (action === 'resume') {
+      if (current !== 'paused') {
+        return res.status(409).json({ success: false, message: 'Only paused tracking can be resumed' });
+      }
+      batch.tracking.status = 'active';
+      batch.tracking.resumedAt = new Date();
+    } else if (action === 'stop') {
+      if (!['active', 'paused'].includes(current)) {
+        return res.status(409).json({ success: false, message: 'Only active or paused tracking can be stopped' });
+      }
+      batch.tracking.status = 'stopped';
+      batch.tracking.stoppedAt = new Date();
+    }
+
+    await batch.save();
+    return res.status(200).json({
+      success: true,
+      message: `Tracking ${action === 'start' ? 'started' : action === 'stop' ? 'stopped' : `${action}d`}`,
+      data: { batchId: batch.batchId, tracking: batch.tracking },
+    });
+  } catch (error) {
+    console.error(`Batch tracking ${action} error:`, error);
+    return res.status(500).json({ success: false, message: `Failed to ${action} tracking`, error: error.message });
+  }
+};
+
+exports.startBatchTracking = transitionBatchTracking('start');
+exports.pauseBatchTracking = transitionBatchTracking('pause');
+exports.resumeBatchTracking = transitionBatchTracking('resume');
+exports.stopBatchTracking = transitionBatchTracking('stop');
+
+/**
+ * @desc    Get raw, privacy-controlled tracking for the batch manager
+ * @route   GET /api/batch/:id/tracking/analytics
+ * @access  Private (Transport/Admin)
+ */
+exports.getBatchTrackingAnalytics = async (req, res) => {
+  try {
+    const batch = await Batch.findOne({ batchId: req.params.id });
+    if (!batch) {
+      return res.status(404).json({ success: false, message: 'Batch not found' });
+    }
+    if (!isBatchTrackingManager(batch, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to view this tracking history' });
+    }
+    const projection = trackingService.projectTrackingForManager(batch);
+    return res.status(200).json({ success: true, data: { batchId: batch.batchId, ...projection } });
+  } catch (error) {
+    console.error('Get batch tracking analytics error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to get tracking analytics', error: error.message });
+  }
+};
+
+/**
+ * @desc    Configure a geofence for a batch
+ * @route   PATCH /api/batch/:id/geofence
+ * @access  Private (Transport/Admin)
+ */
+exports.setBatchGeofence = async (req, res) => {
+  try {
+    const batch = await Batch.findOne({ batchId: req.params.id });
+    if (!batch) {
+      return res.status(404).json({ success: false, message: 'Batch not found' });
+    }
+    if (!isBatchTrackingManager(batch, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to configure this geofence' });
+    }
+
+    const { enabled = true, center, radiusMeters, label = '' } = req.body || {};
+    if (enabled === false) {
+      batch.geofence = { ...(batch.geofence || {}), enabled: false, label };
+      await batch.save();
+      return res.status(200).json({ success: true, message: 'Geofence disabled', data: { geofence: batch.geofence } });
+    }
+
+    const latitude = Number(center?.latitude);
+    const longitude = Number(center?.longitude);
+    const radius = Number(radiusMeters);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      return res.status(400).json({ success: false, message: 'Geofence center latitude and longitude are required' });
+    }
+    if (!Number.isFinite(radius) || radius < 50 || radius > 50000) {
+      return res.status(400).json({ success: false, message: 'Geofence radius must be between 50 and 50000 meters' });
+    }
+
+    batch.geofence = {
+      enabled: true,
+      label: String(label).slice(0, 120),
+      center: { latitude, longitude },
+      radiusMeters: radius,
+      inside: false,
+      enteredAt: undefined,
+      exitedAt: undefined,
+      lastEvaluatedAt: new Date(),
+    };
+    await batch.save();
+    return res.status(200).json({
+      success: true,
+      message: 'Geofence configured. Crossing it only produces an event and never transfers ownership, releases escrow, or confirms delivery.',
+      data: { geofence: batch.geofence },
+    });
+  } catch (error) {
+    console.error('Set batch geofence error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to configure geofence', error: error.message });
   }
 };
 
@@ -918,7 +1256,10 @@ exports.getMyBatches = async (req, res) => {
     res.status(200).json({
       success: true,
       count: batches.length,
-      data: batches,
+      data: batches.map((batch) => ({
+        ...batch.toObject(),
+        provenance: buildBatchProvenance(batch),
+      })),
     });
   } catch (error) {
     console.error('Get my batches error:', error);
@@ -1041,6 +1382,10 @@ exports.updateTransportStatus = async (req, res) => {
         message: 'Batch not found',
       });
     }
+    const historicalMessage = historicalBatchMessage(batch);
+    if (historicalMessage) {
+      return res.status(409).json({ success: false, message: historicalMessage });
+    }
 
     // Verify user has Transport role (Transport can update any batch)
     if (transport.role !== 'Transport') {
@@ -1050,21 +1395,19 @@ exports.updateTransportStatus = async (req, res) => {
       });
     }
 
-    // Record on blockchain
-    let blockchainTx = { transactionHash: 'dev-mock-tx-' + Date.now() };
+    // Record on-chain only when configured; fail closed on a configured failure.
+    let blockchainTx = emptyChainResult();
     try {
-      if (process.env.USER_PRIVATE_KEY && process.env.CONTRACT_ADDRESS) {
-        blockchainTx = await blockchainService.updateBatchStatus(
-          batchId,
-          status,
-          location,
-          process.env.USER_PRIVATE_KEY
-        );
-      } else {
-        console.log('⚠️  Blockchain not configured - using mock transaction');
-      }
+      blockchainTx = await recordChainWrite(
+        () => blockchainService.updateBatchStatus(batchId, status, location, process.env.USER_PRIVATE_KEY),
+        process.env.USER_PRIVATE_KEY
+      );
     } catch (error) {
-      console.log('⚠️  Blockchain error (using mock):', error.message);
+      return res.status(502).json({
+        success: false,
+        message: 'Blockchain transaction failed while updating transport status',
+        error: error.message,
+      });
     }
 
     // Update batch
@@ -1083,18 +1426,39 @@ exports.updateTransportStatus = async (req, res) => {
     
     // Add GPS coordinates if provided
     if (
+      batch.tracking?.status === 'active' &&
       coordinates &&
       coordinates.latitude !== undefined &&
       coordinates.longitude !== undefined
     ) {
-      batch.gpsTracking = batch.gpsTracking || [];
-      batch.gpsTracking.push({
-        latitude: coordinates.latitude,
-        longitude: coordinates.longitude,
-        location: location,
-        timestamp: new Date(),
-      });
-      console.log('📍 GPS tracking point added for batch:', batchId);
+      try {
+        const point = trackingService.validateTrackingPoint({
+          ...coordinates,
+          location,
+          source: coordinates.source || 'device',
+        });
+        batch.gpsTracking = batch.gpsTracking || [];
+        const previous = batch.gpsTracking[batch.gpsTracking.length - 1] || null;
+        const evaluated = trackingService.evaluateTrackingPoint({ point, previous });
+        batch.gpsTracking.push({
+          latitude: evaluated.latitude,
+          longitude: evaluated.longitude,
+          location: point.locationLabel || location,
+          accuracy: evaluated.accuracy,
+          speedMps: evaluated.computedSpeedMps,
+          heading: evaluated.heading,
+          source: evaluated.source,
+          distanceFromPreviousMeters: evaluated.distanceFromPreviousMeters,
+          suspicious: evaluated.suspicious,
+          flags: evaluated.flags,
+          recordedAt: evaluated.recordedAt,
+          timestamp: evaluated.recordedAt,
+        });
+        batch.tracking.lastPingAt = evaluated.recordedAt;
+        upsertBatchTrackingAnalytics(batch);
+      } catch (trackingError) {
+        console.warn('Skipped status-attached GPS point:', trackingError.message);
+      }
     }
 
     // Add to status history
@@ -1103,7 +1467,7 @@ exports.updateTransportStatus = async (req, res) => {
       location,
       message: notes || `Status updated to ${status}`,
       updatedBy: transport._id,
-      blockchainHash: blockchainTx.transactionHash,
+      blockchainHash: blockchainTx.transactionHash || undefined,
     });
 
     await batch.save();
@@ -1120,7 +1484,8 @@ exports.updateTransportStatus = async (req, res) => {
       message: 'Transport status updated successfully',
       data: {
         batch,
-        blockchainHash: blockchainTx.transactionHash,
+        blockchainHash: blockchainTx.transactionHash || null,
+        provenance: buildBatchProvenance(batch),
       },
     });
   } catch (error) {
@@ -1170,6 +1535,10 @@ exports.confirmDelivery = async (req, res) => {
         message: 'Batch not found',
       });
     }
+    const historicalMessage = historicalBatchMessage(batch);
+    if (historicalMessage) {
+      return res.status(409).json({ success: false, message: historicalMessage });
+    }
 
     // Verify transport authorization
     if (transport.role !== 'Transport') {
@@ -1197,21 +1566,19 @@ exports.confirmDelivery = async (req, res) => {
       }
     }
 
-    // Record on blockchain
-    let blockchainTx = { transactionHash: 'dev-mock-tx-' + Date.now() };
+    // Record on-chain only when configured; fail closed on a configured failure.
+    let blockchainTx = emptyChainResult();
     try {
-      if (process.env.USER_PRIVATE_KEY && process.env.CONTRACT_ADDRESS) {
-        blockchainTx = await blockchainService.updateBatchStatus(
-          batchId,
-          'Delivered',
-          location,
-          process.env.USER_PRIVATE_KEY
-        );
-      } else {
-        console.log('⚠️  Blockchain not configured - using mock transaction');
-      }
+      blockchainTx = await recordChainWrite(
+        () => blockchainService.updateBatchStatus(batchId, 'Delivered', location, process.env.USER_PRIVATE_KEY),
+        process.env.USER_PRIVATE_KEY
+      );
     } catch (error) {
-      console.log('⚠️  Blockchain error (using mock):', error.message);
+      return res.status(502).json({
+        success: false,
+        message: 'Blockchain transaction failed while confirming delivery',
+        error: error.message,
+      });
     }
 
     // Update batch
@@ -1228,17 +1595,39 @@ exports.confirmDelivery = async (req, res) => {
     };
 
     if (
+      batch.tracking?.status === 'active' &&
       coordinates &&
       coordinates.latitude !== undefined &&
       coordinates.longitude !== undefined
     ) {
-      batch.gpsTracking = batch.gpsTracking || [];
-      batch.gpsTracking.push({
-        latitude: coordinates.latitude,
-        longitude: coordinates.longitude,
-        location,
-        timestamp: new Date(),
-      });
+      try {
+        const point = trackingService.validateTrackingPoint({
+          ...coordinates,
+          location,
+          source: coordinates.source || 'device',
+        });
+        batch.gpsTracking = batch.gpsTracking || [];
+        const previous = batch.gpsTracking[batch.gpsTracking.length - 1] || null;
+        const evaluated = trackingService.evaluateTrackingPoint({ point, previous });
+        batch.gpsTracking.push({
+          latitude: evaluated.latitude,
+          longitude: evaluated.longitude,
+          location: point.locationLabel || location,
+          accuracy: evaluated.accuracy,
+          speedMps: evaluated.computedSpeedMps,
+          heading: evaluated.heading,
+          source: evaluated.source,
+          distanceFromPreviousMeters: evaluated.distanceFromPreviousMeters,
+          suspicious: evaluated.suspicious,
+          flags: evaluated.flags,
+          recordedAt: evaluated.recordedAt,
+          timestamp: evaluated.recordedAt,
+        });
+        batch.tracking.lastPingAt = evaluated.recordedAt;
+        upsertBatchTrackingAnalytics(batch);
+      } catch (trackingError) {
+        console.warn('Skipped delivery GPS point:', trackingError.message);
+      }
     }
 
     // Add to status history
@@ -1247,7 +1636,7 @@ exports.confirmDelivery = async (req, res) => {
       location,
       message: `Delivered to ${recipientName}${notes ? ': ' + notes : ''}`,
       updatedBy: transport._id,
-      blockchainHash: blockchainTx.transactionHash,
+      blockchainHash: blockchainTx.transactionHash || undefined,
     });
 
     await batch.save();
@@ -1257,8 +1646,9 @@ exports.confirmDelivery = async (req, res) => {
       message: 'Delivery confirmed successfully',
       data: {
         batch,
-        blockchainHash: blockchainTx.transactionHash,
+        blockchainHash: blockchainTx.transactionHash || null,
         proofIpfsHash,
+        provenance: buildBatchProvenance(batch),
       },
     });
   } catch (error) {
@@ -1291,6 +1681,8 @@ exports.getBatchTracking = async (req, res) => {
       });
     }
 
+    const projection = trackingService.projectTrackingForConsumer(batch);
+    const approximate = projection.approximateLastPosition;
     res.status(200).json({
       success: true,
       data: {
@@ -1298,8 +1690,28 @@ exports.getBatchTracking = async (req, res) => {
         productName: batch.productName,
         currentLocation: batch.location,
         currentStatus: batch.status,
-        gpsTracking: batch.gpsTracking || [],
+        tracking: {
+          status: projection.status,
+          lastPingAt: projection.lastPingAt,
+          distanceKm: projection.distanceKm,
+          approximateLastPosition: approximate,
+          geofence: projection.geofence,
+        },
+        gpsTracking: approximate
+          ? [
+              {
+                latitude: approximate.latitude,
+                longitude: approximate.longitude,
+                location: batch.location,
+                timestamp: projection.lastPingAt,
+                approximate: true,
+              },
+            ]
+          : [],
         statusHistory: batch.statusHistory,
+        privacy: projection.privacy,
+        disclaimer:
+          'Consumer tracking is approximate and does not prove a shipment was delivered or that goods were handled correctly.',
       },
     });
   } catch (error) {

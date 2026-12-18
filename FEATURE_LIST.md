@@ -1,34 +1,57 @@
-# 🎯 Complete Feature List - AgriChain Platform
+﻿# ðŸŽ¯ Complete Feature List - AgriChain Platform
 
-## 🌟 Core Blockchain Features
+> **Verified status (2026-12-11):** This is a local prototype, not a production deployment. The Phase 3 supply-chain lifecycle, Phase 4 crop-sale settlement, Phase 5 agricultural finance, Phase 6 automatic crop-sale loan repayment, Phase 7 consumer QR verification/digital product passports, Phase 8 environmental sustainability/consumer eco-passport, and Phase 9 advanced integration are implemented, deployed on local Hardhat, and runtime-verified; older checkboxes below may describe earlier scope.
+>
+> - Local Hardhat only; **no Sepolia/mainnet deployment**.
+> - Phase 9 uses **native local Kubo IPFS** for real upload/pinning/integrity checks; it is not a hosted pinning service.
+> - Phase 3 adds verified batch registration, farmer-to-distributor transfer, transporter/retailer assignment, pickup, transit, delivery, retailer receipt, quality evidence, and traceability APIs/UI.
+> - Phase 4 adds `CropSaleSettlement`, verified settlement APIs/models/routes, and a `/crop-sales` workspace for escrow locking, release, cancellation, disputes, and admin refunds.
+> - Phase 5 adds the finance portal, health scoring, consents, applications, offers, loans, installments, analytics, reports, notifications, and `Microloan.sol`.
+> - Phase 6 adds farmer-authorized automatic repayment from verified crop-sale proceeds, sale loan auto-linking, event-verified backend reconciliation, repayment ledger idempotency, and repayment UI/reporting.
+> - Phase 7 adds a public `/passport/:batchId` passport, `/scan` landing page, canonical QR labels, scan warnings, upload-only quality evidence, moderated anonymous feedback, admin recalls with audit snapshots, aggregate scan analytics, and English/Tamil consumer UI.
+> - Phase 8 adds versioned emission factors, activity records with data origins/evidence, deterministic `kg CO2e` assessments with coverage/data-quality, CSV/PDF reports, an off-chain assessment hash, a public eco-summary in the passport, a `/sustainability` workspace, and aggregate admin analytics. Assessments are off-chain only; totals are not a certification or full life-cycle assessment.
+> - Phase 9A adds consent-gated batch/shipment GPS lifecycles, validation, suspicious-point flags, geofencing, analytics, privacy-safe public projections, and a Leaflet map UI.
+> - Phase 9B adds native Kubo upload/download/pin/verify, CID and SHA-256 integrity, MIME/size limits, and private-document projection filtering.
+> - Phase 9C adds a digest-only `EvidenceRegistry`, authorized MetaMask anchoring, backend receipt/event verification, supersession/revocation, idempotent prepare, and public passport anchoring state. Anchoring does not prove document truth or safety.
+> - Phase 9D adds deterministic English/Tamil voice search with a review/confirmation step; it never auto-orders, pays, accepts a loan, or signs a transaction.
+> - Tests: **103 contract tests** (28 Microloan + 17 Phase 6 + 20 CropSaleSettlement + 11 MarketplaceEscrow + 15 SupplyChain + 12 EvidenceRegistry), **76/76 backend unit tests**, **62/62 Phase 9 evidence-anchoring checks**, **36/36 Phase 9 tracking/voice checks**, **15/15 consolidated Phase 9 runtime checks**, **45/45 Phase 8 runtime checks**, **52/52 Phase 7 runtime checks**, **40/40 Phase 6 runtime checks**, **133/133 Phase 5 runtime checks**, and **33/33 backend integration tests**; frontend production build passes with 13 hook-dependency warnings.
+> - No browser E2E suite, no CI, no continuous event listener/indexer, no token refresh, no Google Maps, no caching/CDN, no WCAG audit.
+> - bcrypt **10 rounds**; rate limit **100 prod / 2000 dev**.
+> - See [`audit/PHASE_9_ADVANCED_INTEGRATION_REPORT.md`](audit/PHASE_9_ADVANCED_INTEGRATION_REPORT.md), [`audit/PHASE_8_SUSTAINABILITY_REPORT.md`](audit/PHASE_8_SUSTAINABILITY_REPORT.md), [`audit/PHASE_7_CONSUMER_PASSPORT_REPORT.md`](audit/PHASE_7_CONSUMER_PASSPORT_REPORT.md), and [`audit/PHASE_6_AUTOMATIC_REPAYMENT_REPORT.md`](audit/PHASE_6_AUTOMATIC_REPAYMENT_REPORT.md).
+>
+> Legend: `[x]` implemented; `[~]` partial/conditional; `[ ]` not implemented.
 
-### ✅ Smart Contract (Solidity ^0.8.20)
-- [x] Role-based access control (Farmer, Distributor, Transport, Retailer, Consumer)
-- [x] Batch creation with IPFS integration
+## ðŸŒŸ Core Blockchain Features
+
+### âœ… Smart Contract (Solidity ^0.8.20)
+- [x] Role-based access control (Farmer, Distributor, Transport, Retailer, Consumer, Seller)
+- [x] Batch creation with **native local Kubo IPFS** evidence (real CID upload/pinning)
 - [x] Ownership transfer tracking
 - [x] Status update recording
-- [x] Delivery confirmation
+- [x] Delivery confirmation (`updateStatus('Delivered')` in the backend; `confirmDelivery` exists but is unused)
 - [x] Quality inspection recording
-- [x] Complete batch history
-- [x] Event emissions for all actions
-- [x] Gas-optimized operations
-- [x] OpenZeppelin security standards
+- [x] Batch history
+- [x] Event emissions for contract actions (13 events)
+- [x] Solidity optimizer (200 runs)
+- [x] OpenZeppelin `ReentrancyGuard`/`Ownable`; no third-party audit
 
-### ✅ Events Emitted
+### âœ… Events Defined
 - [x] `BatchCreated(batchId, farmer, ipfsHash, timestamp)`
-- [x] `BatchTransferred(batchId, from, to, timestamp)`
+- [x] `BatchTransferred(batchId, from, to, updateMsg, timestamp)`
 - [x] `StatusUpdated(batchId, updatedBy, status, location, timestamp)`
 - [x] `BatchDelivered(batchId, deliveredBy, recipientName, timestamp)`
-- [x] `QualityRecorded(batchId, qualityHash, recordedBy, timestamp)`
-- [x] `RoleAssigned(userAddress, role)`
+- [x] `QualityRecorded(batchId, recordedBy, qualityHash, timestamp)`
+- [x] `RoleAssigned(user, role, timestamp)`
+- [x] `TransporterAssigned(batchId, assignedBy, transporter, timestamp)`
+- [ ] Backend event listener/indexer â€” **not implemented**
 
-### ✅ Smart Contract Functions
+### âœ… Smart Contract Functions
 **Read Functions:**
 - [x] `getBatch(batchId)` - Get batch details
 - [x] `getBatchHistory(batchId)` - Get ownership chain
 - [x] `getQualityRecords(batchId)` - Get quality inspections
 - [x] `batchExistsCheck(batchId)` - Verify batch exists
-- [x] `getUserRole(address)` - Get user's role
+- [x] `getRole(address)` - Get user's role
 
 **Write Functions:**
 - [x] `createBatch(batchId, ipfsHash)` - Create new batch
@@ -36,30 +59,30 @@
 - [x] `updateStatus(batchId, status, location)` - Update transport status
 - [x] `confirmDelivery(batchId, recipientName)` - Confirm delivery
 - [x] `recordQuality(batchId, qualityHash)` - Record quality check
-- [x] `assignRole(userAddress, role)` - Assign roles (Admin only)
+- [x] `assignRole(userAddress, role)` - Assign roles (`onlyOwner`; not Admin-gated)
 
-## 🖥️ Backend Features
+## ðŸ–¥ï¸ Backend Features
 
-### ✅ Authentication & Authorization
+### âœ… Authentication & Authorization
 - [x] JWT-based authentication
 - [x] Password hashing with bcrypt
 - [x] Role-based access control (RBAC)
 - [x] Protected routes middleware
-- [x] Token refresh mechanism
+- [ ] Token refresh mechanism â€” **not implemented**
 - [x] User profile management
 
-### ✅ Blockchain Integration
+### âœ… Blockchain Integration
 - [x] Ethers.js v6 integration
-- [x] Sepolia testnet connection
-- [x] Transaction signing
-- [x] Event listening
+- [ ] Sepolia testnet connection â€” **config only; not deployed**
+- [x] Transaction signing (backend env key for SupplyChain; MetaMask for escrow)
+- [ ] Event listening â€” **no `contract.on()`/indexer**
 - [x] Network detection
 - [x] Mock fallback for development
-- [x] Comprehensive error handling
-- [x] Transaction receipt tracking
+- [x] Error handling
+- [x] Transaction receipt tracking (escrow)
 - [x] Gas estimation
 
-### ✅ Database (MongoDB)
+### âœ… Database (MongoDB)
 - [x] Batch model with full schema
 - [x] User model with roles
 - [x] GPS tracking storage
@@ -69,21 +92,56 @@
 - [x] Timestamps for all actions
 - [x] Indexes for performance
 
-### ✅ IPFS Integration
-- [x] Pinata API integration
-- [x] Image upload to IPFS
-- [x] Delivery proof upload
-- [x] Quality report upload
-- [x] IPFS hash storage
-- [x] Pin management
+### âš ï¸ IPFS Integration â€” Native Kubo (Phase 9B)
+- [x] Native Kubo IPFS add/pin/retrieve â€” Pinata not used
+- [x] Image/document upload to IPFS via backend
+- [x] Delivery proof upload to IPFS
+- [x] Quality document upload to IPFS
+- [x] CID + SHA-256 storage with integrity verification
+- [x] Pin management and IPFS health/repair endpoints
 
-### ✅ QR Code Generation
+### âœ… QR Code Generation
 - [x] Unique QR for each batch
 - [x] Embedded batch ID
-- [x] Consumer verification link
+- [x] Canonical consumer passport URL (`/passport/:batchId`)
 - [x] SVG/PNG format support
+- [x] Public QR PNG plus protected printable label
+- [~] QR labels identify records but cannot prevent physical copying
 
-### ✅ API Endpoints (25+)
+### âœ… Phase 7 Consumer Passport
+- [x] Public passport without login
+- [x] Explicit verification states (`verified`, `partially-verified`, `historical-unverified`, `invalid-inconsistent`, `unavailable`, `off-chain`)
+- [x] Privacy-safe projection (no farmer name, phone, wallet, finance data, or precise consumer location)
+- [x] Ownership-vs-custody timeline with tx references
+- [x] Harvest-date freshness with non-guarantee disclaimer
+- [x] Uploaded-vs-on-chain quality evidence labels
+- [x] Public scan telemetry with salted client hash and deterministic warnings
+- [x] Anonymous feedback with rate limits and admin moderation
+- [x] Verified-purchase feedback based on account/order link, not physical inspection
+- [x] Admin recalls with severity, consumer warning, resolution, and blockchain snapshot audit trail
+- [x] Aggregate-only scan analytics
+- [x] English/Tamil consumer UI
+- [x] Sustainability metrics (Phase 8) - see below
+- [ ] Browser E2E automation â€” not installed
+
+### âœ… Phase 8 Environmental Sustainability
+- [x] Versioned emission factors with category, unit, documented source, and effective window
+- [x] Admin-only factor creation/retirement (unique `key + version`)
+- [x] Activity records with data origin (`self-reported`, `estimated`, `measured`, `independently-verified`)
+- [x] Documented unit conversion and transport tonne-km handling
+- [x] Deterministic `kg CO2e` assessments with category breakdown, intensity, coverage, and data quality
+- [x] Incompatible/missing-factor records excluded from totals and reported as unaccounted
+- [x] Rule-based recommendations and explicit disclaimers (not a certification or full LCA)
+- [x] Deterministic SHA-256 assessment hash stored off-chain
+- [x] Public eco-summary in the passport only after a final assessment; explicit "no score" state otherwise
+- [x] CSV and PDF report downloads
+- [x] `/sustainability` workspace with records, assessments, admin factor library, and analytics
+- [x] Aggregate-only admin sustainability analytics
+- [x] English/Tamil eco-summary UI
+- [~] On-chain anchoring - intentionally deferred (off-chain only, no contract change)
+- [ ] Real emission-factor database - runtime values are fixtures, not authoritative
+
+### âœ… API Endpoints (156 route declarations)
 
 **Authentication (3)**
 - [x] `POST /api/auth/register` - User registration
@@ -96,42 +154,76 @@
 - [x] `GET /api/batch/:id` - Get single batch
 - [x] `POST /api/batch/transfer` - Transfer ownership
 - [x] `POST /api/batch/quality` - Record quality
-- [x] `GET /api/batch/my-batches` - Get user's batches
+- [x] `GET /api/batch/my/batches` - Get user's batches
 - [x] `GET /api/batch/:id/tracking` - Get GPS tracking (Public)
 
 **Transport Operations (2)**
 - [x] `POST /api/batch/transport/status` - Update status
 - [x] `POST /api/batch/transport/deliver` - Confirm delivery
 
-**Blockchain Verification (6 - PUBLIC)**
-- [x] `GET /api/blockchain/verify/:batchId` - Verify batch
-- [x] `GET /api/blockchain/transaction/:txHash` - Get tx details
-- [x] `GET /api/blockchain/network` - Get network info
-- [x] `GET /api/blockchain/batch/:batchId` - Get blockchain batch
-- [x] `GET /api/blockchain/batches` - Get all verified
-- [x] `POST /api/blockchain/verify-multiple` - Bulk verify
+**Blockchain Verification (3 PUBLIC + 3 PROTECTED)**
+- [x] `GET /api/blockchain/verify/:batchId` - Verify batch (public)
+- [x] `GET /api/blockchain/transaction/:txHash` - Get tx details (public)
+- [x] `GET /api/blockchain/network` - Get network info (public)
+- [x] `GET /api/blockchain/batch/:batchId` - Get blockchain batch (protected)
+- [x] `GET /api/blockchain/batches` - Get all verified (protected)
+- [x] `POST /api/blockchain/verify-multiple` - Bulk verify (protected)
 
-**User Management (3)**
+**User Management (5)**
+- [x] `GET /api/user` - List users
+- [x] `GET /api/user/role/:role` - Get users by role
 - [x] `GET /api/user/profile` - Get profile
+- [x] `GET /api/user/wallet/:address` - Get user by wallet
 - [x] `PUT /api/user/profile` - Update profile
-- [x] `GET /api/user/all` - Get all users (Admin)
+- [ ] `GET /api/user/all` - **not implemented**
 
 **Health Check (1)**
 - [x] `GET /api/health` - Server health
 
-### ✅ Security Features
+**Phase 7 Public Passport (14)**
+- [x] `GET /api/passport/:batchId` - Public passport
+- [x] `GET /api/passport/:batchId/qr.png` - Public QR PNG
+- [x] `POST /api/passport/:batchId/scan` - Record scan and return warnings
+- [x] `GET /api/passport/:batchId/feedback` - Approved feedback summary
+- [x] `POST /api/passport/:batchId/feedback` - Submit feedback for moderation
+- [x] `GET /api/passport/:batchId/label` - Canonical label metadata (protected)
+- [x] `GET /api/passport/:batchId/label.png` - Printable label PNG (protected)
+- [x] `POST /api/passport/:batchId/quality-documents` - Register quality reference
+- [x] `POST /api/passport/:batchId/recalls` - Issue recall (Admin)
+- [x] `PUT /api/passport/:batchId/recalls/:recallId` - Resolve recall (Admin)
+- [x] `GET /api/passport/admin/analytics` - Aggregate scan analytics (Admin)
+- [x] `GET /api/passport/admin/recalls` - Recall register (Admin)
+- [x] `GET /api/passport/admin/feedback` - Moderation queue (Admin)
+- [x] `PUT /api/passport/admin/feedback/:feedbackId` - Moderate feedback (Admin)
+
+**Phase 8 Sustainability (13)**
+- [x] `GET /api/sustainability/methodology` - Public methodology and categories
+- [x] `GET /api/sustainability/public/:batchId` - Public eco-summary
+- [x] `GET /api/sustainability/factors` - Active factors (authenticated)
+- [x] `GET /api/sustainability/admin/factors` - Full factor register (Admin)
+- [x] `POST /api/sustainability/admin/factors` - Create/version factor (Admin)
+- [x] `PATCH /api/sustainability/admin/factors/:factorId/retire` - Retire factor (Admin)
+- [x] `GET /api/sustainability/admin/analytics` - Aggregate analytics (Admin)
+- [x] `GET /api/sustainability/:batchId/records` - List records (batch manager)
+- [x] `POST /api/sustainability/:batchId/records` - Add record (batch manager)
+- [x] `GET /api/sustainability/:batchId/assessments` - Assessment history (batch manager)
+- [x] `POST /api/sustainability/:batchId/assessments` - Compute assessment (batch manager)
+- [x] `GET /api/sustainability/:batchId/assessments/latest` - Latest assessment (batch manager)
+- [x] `GET /api/sustainability/:batchId/assessments/:assessmentId/report/:type` - CSV/PDF report (batch manager)
+
+### âš ï¸ Security Features
 - [x] Helmet.js security headers
 - [x] CORS configuration
-- [x] Rate limiting (100 req/15min)
-- [x] Input validation
-- [x] SQL injection protection
-- [x] XSS protection
-- [x] Private key encryption
-- [x] Environment variable security
+- [~] Rate limiting (100 prod / 2000 dev per 15 min)
+- [ ] Input validation â€” `express-validator` installed but unused
+- [ ] SQL injection protection â€” MongoDB; no SQL layer
+- [ ] XSS protection â€” no sanitizer configured
+- [ ] Private key encryption â€” env keys only; no encryption layer
+- [~] Environment variable security â€” `.env` files exist; no secret manager
 
-## 🎨 Frontend Features
+## ðŸŽ¨ Frontend Features
 
-### ✅ Authentication Pages
+### âœ… Authentication Pages
 - [x] Modern login page with animations
 - [x] Registration with role selection
 - [x] Password strength indicator
@@ -140,10 +232,10 @@
 - [x] Remember me functionality
 - [x] Responsive design
 
-### ✅ Farmer Dashboard
+### âœ… Farmer Dashboard
 - [x] Batch creation form with validation
 - [x] Image upload with preview
-- [x] IPFS upload progress
+- [x] IPFS upload progress â€” **real CID from native local Kubo**
 - [x] QR code generation and display
 - [x] Blockchain transaction confirmation
 - [x] Transaction hash display
@@ -152,7 +244,7 @@
 - [x] Statistics cards
 - [x] Blockchain verification badge
 
-### ✅ Distributor Dashboard
+### âœ… Distributor Dashboard
 - [x] Available batches grid
 - [x] Batch acceptance workflow
 - [x] Ownership transfer with blockchain
@@ -162,8 +254,8 @@
 - [x] Statistics tracking
 - [x] Loading states
 
-### ✅ Transport Dashboard (1600+ lines)
-- [x] **Real-time statistics** (4 metrics)
+### âœ… Transport Dashboard (1600+ lines)
+- [x] **Statistics** (4 metrics, refreshed on load)
   - Assigned batches
   - In transit
   - Delivered
@@ -182,25 +274,25 @@
     * Delivered
   - GPS coordinates input
   - Location notes
-  - Real-time validation
-  - Blockchain transaction trigger
+  - Client-side validation
+  - Local-chain transaction when configured
   - Success/error toast
 - [x] **Delivery confirmation modal**
   - Recipient name input
   - Signature field
   - Delivery notes
   - Proof of delivery image upload
-  - IPFS integration
-  - Blockchain recording
+  - IPFS integration â€” **native local Kubo**
+  - Blockchain recording â€” conditional on env config
   - Transaction hash display
-- [x] **Blockchain verification panel**
+- [~] **Blockchain verification panel**
   - Transaction history
-  - Etherscan links
-  - Network information
+  - No Etherscan links (no Sepolia transaction exists)
+  - Network information (local Hardhat)
   - Confirmation status
 - [x] **Notifications system**
   - Dropdown notifications panel
-  - Real-time alerts
+  - In-app alerts (no push/WebSocket)
   - Mark as read
   - Toast notifications
 - [x] **Professional UI**
@@ -211,7 +303,7 @@
   - Loading states
   - Error boundaries
 
-### ✅ Retailer Dashboard (900+ lines)
+### âœ… Retailer Dashboard (900+ lines)
 - [x] **Inventory grid**
   - Product cards with images
   - Stock levels
@@ -228,8 +320,8 @@
   - Freshness rating (1-5 stars)
   - Inspector notes
   - Image upload
-  - IPFS integration
-  - Blockchain recording
+  - IPFS integration â€” **native local Kubo**
+  - Blockchain recording â€” conditional on env config
 - [x] **Product details modal**
   - Complete batch information
   - Farmer details
@@ -246,7 +338,7 @@
   - Color-coded statuses
   - Responsive grid
 
-### ✅ Consumer Dashboard (700+ lines - PUBLIC)
+### âœ… Consumer Dashboard (700+ lines - PUBLIC)
 - [x] **Batch search**
   - Search by batch ID
   - QR code scan option
@@ -273,9 +365,9 @@
   - Farm location
   - Contact details
   - Certification badges:
-    * 🌱 Organic Certified
-    * ♻️ Sustainable Farming
-    * ✅ Quality Assured
+    * ðŸŒ± Organic Certified
+    * â™»ï¸ Sustainable Farming
+    * âœ… Quality Assured
   - Professional styling
 - [x] **Product details card**
   - Product image
@@ -284,24 +376,24 @@
   - Harvest date
   - Current location
   - Status badge
-- [x] **Blockchain verification section**
-  - **"✅ Verified on Blockchain" badge**
-  - Network information (Sepolia/Mainnet)
+- [~] **Blockchain verification section**
+  - **"Verified on Blockchain" badge** (shown when local verification succeeds)
+  - Network information (local Hardhat; Sepolia not deployed)
   - Contract address
   - Transaction history list
-  - All transaction hashes with:
+  - Transaction hashes with:
     * Copy to clipboard button
-    * Etherscan explorer link
+    * No Etherscan link (no Sepolia transaction exists)
     * Status and timestamp
   - Ownership history
   - Quality inspection records
   - Refresh verification button
 - [x] **GPS tracking section**
-  - Complete GPS history
+  - GPS history from manual updates
   - Coordinates display
   - Location names
   - Timestamps
-  - Map view (ready for Google Maps)
+  - No Google Maps integration; map view is a placeholder
 - [x] **Beautiful UI**
   - Gradient background (green to purple)
   - Glass-morphism effects
@@ -311,7 +403,7 @@
   - Loading skeletons
   - Empty states
 
-### ✅ Blockchain Components (3 NEW)
+### âœ… Blockchain Components (3 NEW)
 - [x] **BlockchainBadge**
   - Verified indicator
   - Animated entrance
@@ -322,7 +414,7 @@
 - [x] **TransactionHashDisplay**
   - Full/shortened hash display
   - Copy to clipboard button
-  - Etherscan explorer link
+  - No Etherscan link (no Sepolia transaction exists)
   - Success toast on copy
   - Multiple sizes
   - Responsive layout
@@ -339,7 +431,7 @@
   - Error handling
   - Inline/full view modes
 
-### ✅ Shared Components
+### âœ… Shared Components
 - [x] Navbar with role-based navigation
 - [x] Loading spinner with animations
 - [x] Modal component
@@ -350,7 +442,7 @@
 - [x] Private/Public routes
 - [x] Error boundaries
 
-### ✅ Design System
+### âœ… Design System
 - [x] Tailwind CSS utility-first
 - [x] Consistent color palette
 - [x] Typography scale
@@ -360,9 +452,9 @@
 - [x] Animation presets
 - [x] Responsive breakpoints
 
-## 📱 User Experience
+## ðŸ“± User Experience
 
-### ✅ Animations (Framer Motion)
+### âœ… Animations (Framer Motion)
 - [x] Page transitions
 - [x] Modal enter/exit
 - [x] List item stagger
@@ -372,7 +464,7 @@
 - [x] Success/error animations
 - [x] Smooth scrolling
 
-### ✅ Responsiveness
+### âœ… Responsiveness
 - [x] Mobile-first approach
 - [x] Tablet optimization
 - [x] Desktop layout
@@ -381,53 +473,56 @@
 - [x] Adaptive navigation
 - [x] Breakpoint management
 
-### ✅ Accessibility
-- [x] ARIA labels
-- [x] Keyboard navigation
+### âš ï¸ Accessibility
+- [x] Some ARIA labels
+- [x] Some keyboard navigation
 - [x] Focus indicators
-- [x] Screen reader support
-- [x] Color contrast (WCAG AA)
+- [ ] Screen reader support â€” **not verified**
+- [ ] WCAG 2.1 AA conformance â€” **not audited**
 - [x] Alt text for images
 - [x] Form labels
 
-## 🛠️ Development Features
+## ðŸ› ï¸ Development Features
 
-### ✅ Build & Deployment
+### âš ï¸ Build & Deployment
 - [x] Hardhat for smart contracts
 - [x] Create React App for frontend
 - [x] Express.js for backend
-- [x] MongoDB Atlas integration
+- [ ] MongoDB Atlas integration â€” **not configured/verified**
 - [x] Environment configuration
-- [x] Production builds
-- [x] Deployment scripts
+- [x] Production build script (`npm run build`)
+- [~] Deployment scripts â€” localhost only; Sepolia script not run
 
-### ✅ Testing
-- [x] Smart contract tests (Hardhat)
-- [x] Backend API tests
-- [x] Frontend component tests
-- [x] Integration tests
-- [x] E2E test structure
-- [x] Verification script
+### âš ï¸ Testing
+- [x] Smart contract tests â€” **103 passing** across 6 suites
+- [x] Backend unit tests â€” **76/76 passing**
+- [ ] Frontend component tests â€” **not configured**
+- [x] Integration tests â€” **33/33** across 5 suites (isolated Hardhat and in-memory MongoDB)
+- [x] Phase 4/5/6/7/8 runtime verifiers â€” **65/65**, **133/133**, **40/40**, **52/52**, **45/45**
+- [ ] E2E test structure â€” **no browser E2E**
+- [~] Verification scripts â€” `verify-phase4-runtime.js`, `verify-phase5-runtime.js`, `verify-phase6-runtime.js`, `verify-phase7-runtime.js`, `verify-phase8-runtime.js`, `verify-blockchain-integration.js`, and `run-payment-flow-test.ps1` exist; payment-flow script not run
 
-### ✅ Documentation (5 files)
+### âœ… Documentation
 - [x] **README.md** - Project overview & quick start
-- [x] **DEPLOYMENT.md** - Complete deployment guide (400+ lines)
-- [x] **TESTING.md** - Comprehensive testing guide (400+ lines)
+- [x] **DEPLOYMENT.md** - Deployment guide (local; production not performed)
+- [x] **TESTING.md** - Testing guide with verified limits
 - [x] **BLOCKCHAIN_INTEGRATION_SUMMARY.md** - Feature summary
 - [x] **QUICKSTART.md** - Quick reference cheat sheet
+- [x] **ARCHITECTURE.md**, **FEATURE_LIST.md**, **SETUP.md**, **PROJECT_REPORT.md**
+- [x] **audit/FINAL_AUDIT.md** - Verified evidence and corrections
 
-### ✅ Scripts & Automation
+### âš ï¸ Scripts & Automation
 - [x] Root package.json with unified scripts
 - [x] `npm run install-all` - Install everything
 - [x] `npm run dev` - Run backend + frontend
 - [x] `npm run deploy:local` - Deploy to localhost
-- [x] `npm run deploy:sepolia` - Deploy to testnet
-- [x] `npm run test:all` - Run all tests
-- [x] `npm run verify-integration` - Verify blockchain
+- [~] `npm run deploy:sepolia` - Script exists; **not run**
+- [~] `npm run test:all` - Runs available suites; does not add missing suites
+- [x] `npm run verify-integration` - Verify local blockchain integration
 - [x] `npm run compile` - Compile contracts
 - [x] `npm run setup` - Complete setup
 
-### ✅ Developer Tools
+### âœ… Developer Tools
 - [x] Nodemon for backend hot-reload
 - [x] React Fast Refresh
 - [x] ESLint configuration
@@ -436,77 +531,79 @@
 - [x] Environment examples
 - [x] VS Code settings
 
-## 🌐 Deployment Ready
+## ðŸŒ Deployment Status
 
-### ✅ Networks Supported
+### âš ï¸ Networks
 - [x] Hardhat local network
-- [x] Ethereum Sepolia testnet
-- [x] Ethereum Mainnet (configured)
-- [x] Polygon/Mumbai (configured)
-- [x] Custom RPC support
+- [ ] Ethereum Sepolia testnet â€” **config only; not deployed**
+- [ ] Ethereum Mainnet â€” **not configured**
+- [ ] Polygon/Mumbai â€” **not configured**
+- [~] Custom RPC support â€” config fields exist
 
-### ✅ Production Features
+### âš ï¸ Production Features
 - [x] Environment-based configuration
-- [x] Error logging
-- [x] Rate limiting
+- [x] Request logging (morgan)
+- [~] Rate limiting (100 prod / 2000 dev)
 - [x] CORS configuration
-- [x] Security headers
+- [x] Security headers (Helmet)
 - [x] Database indexes
-- [x] Caching strategy
-- [x] CDN ready
+- [ ] Caching strategy â€” **not implemented**
+- [ ] CDN ready â€” **not configured**
 
-## 📊 Statistics
+## ðŸ“Š Statistics
 
 ### Code Metrics
-- **Smart Contract:** 300+ lines (Solidity)
-- **Backend Service:** 2000+ lines (JavaScript)
-- **Frontend Components:** 5000+ lines (React/JSX)
-- **Documentation:** 2000+ lines (Markdown)
-- **Total Files Created:** 11 new files
-- **Total Files Modified:** 8 existing files
+- **Smart Contracts:** SupplyChain, MarketplaceEscrow, CropSaleSettlement, Microloan
+- **Backend:** Express API, MongoDB models, finance/settlement/passport services, and integration tests
+- **Frontend:** role dashboards, marketplace, finance, crop-sale settlement, supply-chain, Phase 7 passport, and Phase 8 sustainability screens
+- **Documentation:** setup, architecture, testing, deployment, project report, and per-phase evidence reports
+- **Evidence:** JSON runtime artifacts for Phases 4-8 plus contract and integration results
 
 ### Features by Numbers
-- **25+ API Endpoints**
-- **6 Public Blockchain Verification Endpoints**
-- **5 Role-Based Dashboards**
-- **15+ Smart Contract Functions**
-- **6 Blockchain Events**
-- **3 Custom Blockchain Components**
-- **10+ Database Models/Fields**
-- **4 IPFS Integration Points**
-- **5 Comprehensive Documentation Files**
+- **156 API route declarations**
+- **3 public + 3 protected blockchain verification endpoints**
+- **14 Phase 7 passport endpoints**
+- **13 Phase 8 sustainability endpoints**
+- **Role-based dashboards**
+- **5 smart contracts with tested functions**
+- **Events across SupplyChain, MarketplaceEscrow, CropSaleSettlement, Microloan, and EvidenceRegistry**
+- **3 custom blockchain components**
+- **Phase 7 models for recalls, scans, feedback, and quality documents**
+- **Phase 8 models for emission factors, sustainability records, assessments, and audit logs**
+- **Native local Kubo IPFS service with evidence registry anchoring**
+- **Phase 3/4/5/6/7/8 evidence and implementation reports**
 
-## 🏆 Production Readiness
+## ðŸ† Production Readiness â€” Not Ready
 
-- [x] ✅ Smart contracts deployed and verified
-- [x] ✅ Backend API fully functional
-- [x] ✅ Frontend completely built
-- [x] ✅ Blockchain integration complete
-- [x] ✅ GPS tracking operational
-- [x] ✅ IPFS storage working
-- [x] ✅ QR code generation active
-- [x] ✅ Authentication secured
-- [x] ✅ Role-based access implemented
-- [x] ✅ Public verification available
-- [x] ✅ Documentation comprehensive
-- [x] ✅ Testing suite ready
-- [x] ✅ Deployment scripts configured
-- [x] ✅ Error handling robust
-- [x] ✅ Security features enabled
+- [ ] Smart contracts deployed and verified â€” **local only; no Sepolia**
+- [x] Backend API functional in local prototype
+- [x] Frontend built
+- [~] Blockchain integration â€” local/conditional only
+- [x] GPS coordinate recording (manual)
+- [x] IPFS storage working â€” **native local Kubo**
+- [x] QR code generation
+- [~] Authentication secured â€” JWT/localStorage; no refresh/revocation
+- [x] Role-based access implemented
+- [~] Verification available â€” local-chain read-only
+- [x] Documentation present (corrected by audit)
+- [ ] Testing suite ready â€” **91 contract + 26 unit + 33 integration + runtime verifiers; no frontend/browser E2E**
+- [~] Deployment scripts â€” localhost only
+- [x] Error handling present
+- [~] Security features â€” headers/rate limit; no audit
 
-## 🎯 Ready for Production Deployment
+## ðŸŽ¯ Not Ready for Production Deployment
 
-✅ **All features implemented and tested**
-✅ **Blockchain integration fully operational**
-✅ **Public verification system live**
-✅ **Complete documentation provided**
-✅ **Deployment scripts ready**
+- âŒ **Not all features implemented/tested**
+- âŒ **No Sepolia/mainnet deployment**
+- âŒ **No public verification service**
+- âœ… Documentation present, with verified limitations
+- âŒ **No production deployment scripts/config**
 
-**Total Development:** 2000+ lines of new code across 19 files
-**Status:** PRODUCTION READY 🚀
+**Status:** LOCAL PROTOTYPE â€” NOT PRODUCTION READY
 
 ---
 
-**Last Updated:** January 2024
+**Last Updated:** 2026-12-08
 **Version:** 1.0.0
 **License:** MIT
+

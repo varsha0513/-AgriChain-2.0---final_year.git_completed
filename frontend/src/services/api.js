@@ -65,6 +65,20 @@ export const batchAPI = {
   },
 
   /**
+   * Fetch marketplace listings (available produce) - public read-only
+   * @param {Object} params - Optional filters: search, crop, unit
+   * @returns {Promise} Array of listing objects
+   */
+  getMarketplaceBatches: async (params = {}) => {
+    try {
+      const response = await axios.get('/batch/marketplace', { params });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  /**
    * Get single batch details by ID
    * @param {string} batchId - Batch identifier
    * @returns {Promise} Batch object with full details
@@ -254,7 +268,7 @@ export const userAPI = {
    */
   getAllUsers: async () => {
     try {
-      const response = await axios.get('/user/all');
+      const response = await axios.get('/user');
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;
@@ -329,6 +343,60 @@ export const transportAPI = {
   updateLocation: async (locationData) => {
     try {
       const response = await axios.post('/batch/transport/location', locationData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  startTracking: async (batchId, consent, intervalSeconds = 15) => {
+    try {
+      const response = await axios.post('/batch/transport/tracking/start', { batchId, consent, intervalSeconds });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  pauseTracking: async (batchId) => {
+    try {
+      const response = await axios.post('/batch/transport/tracking/pause', { batchId });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  resumeTracking: async (batchId) => {
+    try {
+      const response = await axios.post('/batch/transport/tracking/resume', { batchId });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  stopTracking: async (batchId) => {
+    try {
+      const response = await axios.post('/batch/transport/tracking/stop', { batchId });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getTrackingAnalytics: async (batchId) => {
+    try {
+      const response = await axios.get(`/batch/${batchId}/tracking/analytics`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  setGeofence: async (batchId, geofence) => {
+    try {
+      const response = await axios.patch(`/batch/${batchId}/geofence`, geofence);
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;
@@ -451,10 +519,884 @@ export const blockchainAPI = {
   }
 };
 
-export default {
+/**
+ * Seller verification API Services
+ */
+export const sellerAPI = {
+  submitVerification: async (payload) => {
+    try {
+      const response = await axios.post('/seller/verification', payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getMyVerification: async () => {
+    try {
+      const response = await axios.get('/seller/verification');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+};
+
+/**
+ * Product marketplace API Services
+ */
+export const productAPI = {
+  getProducts: async (params = {}) => {
+    try {
+      const response = await axios.get('/product', { params });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  voiceParse: async (payload) => {
+    try {
+      const response = await axios.post('/product/voice-parse', payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getProductById: async (id) => {
+    try {
+      const response = await axios.get(`/product/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getMyProducts: async () => {
+    try {
+      const response = await axios.get('/product/mine');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  createProduct: async (payload) => {
+    try {
+      const response = await axios.post('/product', payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  updateProduct: async (id, payload) => {
+    try {
+      const response = await axios.put(`/product/${id}`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  updateStock: async (id, payload) => {
+    try {
+      const response = await axios.patch(`/product/${id}/stock`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  removeProduct: async (id) => {
+    try {
+      const response = await axios.delete(`/product/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getProductQR: async (id) => {
+    try {
+      const response = await axios.get(`/product/${id}/qr`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+};
+
+/**
+ * Order API Services
+ */
+export const orderAPI = {
+  createOrder: async (payload) => {
+    try {
+      const response = await axios.post('/order', payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getMyOrders: async (role) => {
+    try {
+      const response = await axios.get('/order/mine', { params: role ? { role } : {} });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getOrderById: async (id) => {
+    try {
+      const response = await axios.get(`/order/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  updateStatus: async (id, payload) => {
+    try {
+      const response = await axios.patch(`/order/${id}/status`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  confirmDelivery: async (id, payload) => {
+    try {
+      const response = await axios.post(`/order/${id}/confirm-delivery`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  resolveDispute: async (id, payload) => {
+    try {
+      const response = await axios.post(`/order/${id}/resolve-dispute`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  cancelOrder: async (id, payload = {}) => {
+    try {
+      const response = await axios.post(`/order/${id}/cancel`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+};
+
+/**
+ * Shipment API Services
+ */
+export const shipmentAPI = {
+  createShipment: async (orderId, payload) => {
+    try {
+      const response = await axios.post(`/shipment/order/${orderId}`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getByOrder: async (orderId) => {
+    try {
+      const response = await axios.get(`/shipment/order/${orderId}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  updateStatus: async (id, payload) => {
+    try {
+      const response = await axios.patch(`/shipment/${id}/status`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  addTracking: async (id, payload) => {
+    try {
+      const response = await axios.post(`/shipment/${id}/tracking`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  assignCarrier: async (id, payload) => {
+    try {
+      const response = await axios.patch(`/shipment/${id}/carrier`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+};
+
+/**
+ * Escrow Payment API Services
+ */
+export const paymentAPI = {
+  initiate: async (orderId, payload = {}) => {
+    try {
+      const response = await axios.post(`/payment/order/${orderId}/initiate`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  lock: async (orderId, payload) => {
+    try {
+      const response = await axios.post(`/payment/order/${orderId}/lock`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  release: async (orderId, payload) => {
+    try {
+      const response = await axios.post(`/payment/order/${orderId}/release`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getByOrder: async (orderId) => {
+    try {
+      const response = await axios.get(`/payment/order/${orderId}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getEscrowConfig: async () => {
+    try {
+      const response = await axios.get('/payment/escrow/config');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+};
+
+/**
+ * Rating API Services
+ */
+export const ratingAPI = {
+  createRating: async (payload) => {
+    try {
+      const response = await axios.post('/rating', payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getProductRatings: async (productId) => {
+    try {
+      const response = await axios.get(`/rating/product/${productId}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getSellerRatings: async (sellerId) => {
+    try {
+      const response = await axios.get(`/rating/seller/${sellerId}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+};
+
+/**
+ * Verified crop supply chain API Services
+ */
+export const cropSaleSettlementAPI = {
+  getConfig: async () => {
+    try {
+      const response = await axios.get('/crop-sales/config');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  listSales: async (params = {}) => {
+    try {
+      const response = await axios.get('/crop-sales', { params });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getSale: async (saleId) => {
+    try {
+      const response = await axios.get(`/crop-sales/${saleId}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  createSale: async (payload) => {
+    try {
+      const response = await axios.post('/crop-sales', payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  confirmLinkLoan: async (saleId, payload) => {
+    try {
+      const response = await axios.post(`/crop-sales/${saleId}/confirm-link-loan`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  confirmLock: async (saleId, payload) => {
+    try {
+      const response = await axios.post(`/crop-sales/${saleId}/confirm-lock`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  confirmRelease: async (saleId, payload) => {
+    try {
+      const response = await axios.post(`/crop-sales/${saleId}/confirm-release`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  confirmCancel: async (saleId, payload) => {
+    try {
+      const response = await axios.post(`/crop-sales/${saleId}/confirm-cancel`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  confirmDispute: async (saleId, payload) => {
+    try {
+      const response = await axios.post(`/crop-sales/${saleId}/confirm-dispute`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  confirmResolve: async (saleId, payload) => {
+    try {
+      const response = await axios.post(`/crop-sales/${saleId}/confirm-resolve`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  confirmRefund: async (saleId, payload) => {
+    try {
+      const response = await axios.post(`/crop-sales/${saleId}/confirm-refund`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+};
+export const supplyChainAPI = {
+  listBatches: async (params = {}) => {
+    try {
+      const response = await axios.get('/supply-chain/batches', { params });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getBatch: async (batchId) => {
+    try {
+      const response = await axios.get(`/supply-chain/batches/${batchId}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getSummary: async () => {
+    try {
+      const response = await axios.get('/supply-chain/summary');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getParticipants: async (role) => {
+    try {
+      const response = await axios.get('/supply-chain/participants', { params: { role } });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  createBatch: async (payload) => {
+    try {
+      const response = await axios.post('/supply-chain/batches', payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  transferBatch: async (batchId, payload) => {
+    try {
+      const response = await axios.post(`/supply-chain/batches/${batchId}/transfer`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  assignShipment: async (batchId, payload) => {
+    try {
+      const response = await axios.post(`/supply-chain/batches/${batchId}/assign`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  acceptShipment: async (batchId, payload) => {
+    try {
+      const response = await axios.post(`/supply-chain/batches/${batchId}/accept`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  confirmPickup: async (batchId, payload) => {
+    try {
+      const response = await axios.post(`/supply-chain/batches/${batchId}/pickup`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  updateStatus: async (batchId, payload) => {
+    try {
+      const response = await axios.post(`/supply-chain/batches/${batchId}/status`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  confirmDelivery: async (batchId, payload) => {
+    try {
+      const response = await axios.post(`/supply-chain/batches/${batchId}/deliver`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  confirmReceipt: async (batchId, payload) => {
+    try {
+      const response = await axios.post(`/supply-chain/batches/${batchId}/receipt`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  recordQuality: async (batchId, payload) => {
+    try {
+      const response = await axios.post(`/supply-chain/batches/${batchId}/quality`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+};
+
+/**
+ * Admin API Services
+ */
+export const adminAPI = {
+  listSellers: async (status) => {
+    try {
+      const response = await axios.get('/admin/sellers', { params: status ? { status } : {} });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  reviewSeller: async (sellerId, payload, token) => {
+    try {
+      const response = await axios.patch(`/admin/sellers/${sellerId}/verify`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  listOrders: async (status) => {
+    try {
+      const response = await axios.get('/admin/orders', { params: status ? { status } : {} });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  listDisputes: async () => {
+    try {
+      const response = await axios.get('/admin/disputes');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getStats: async () => {
+    try {
+      const response = await axios.get('/admin/stats');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+};
+
+/**
+ * Public passport, scan, feedback, recall, and label API Services
+ */
+export const passportAPI = {
+  getPassport: async (batchId) => {
+    try {
+      const response = await axios.get(`/passport/${encodeURIComponent(batchId)}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  recordScan: async (batchId, payload = {}) => {
+    try {
+      const response = await axios.post(`/passport/${encodeURIComponent(batchId)}/scan`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getFeedback: async (batchId) => {
+    try {
+      const response = await axios.get(`/passport/${encodeURIComponent(batchId)}/feedback`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  submitFeedback: async (batchId, payload) => {
+    try {
+      const response = await axios.post(`/passport/${encodeURIComponent(batchId)}/feedback`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getQrUrl: (batchId) => {
+    const apiUrl = (process.env.REACT_APP_API_URL || 'http://localhost:5000/api').replace(/\/$/, '');
+    return `${apiUrl}/passport/${encodeURIComponent(batchId)}/qr.png`;
+  },
+
+  getLabelInfo: async (batchId) => {
+    try {
+      const response = await axios.get(`/passport/${encodeURIComponent(batchId)}/label`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  downloadLabelPng: async (batchId) => {
+    try {
+      const response = await axios.get(`/passport/${encodeURIComponent(batchId)}/label.png`, {
+        responseType: 'blob',
+      });
+      const disposition = response.headers?.['content-disposition'] || '';
+      const match = disposition.match(/filename="?([^";]+)"?/i);
+      return {
+        blob: response.data,
+        filename: match?.[1] || `agrichain-${batchId}-qr.png`,
+      };
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  registerQualityDocument: async (batchId, payload) => {
+    try {
+      const response = await axios.post(
+        `/passport/${encodeURIComponent(batchId)}/quality-documents`,
+        payload
+      );
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  listRecalls: async (params = {}) => {
+    try {
+      const response = await axios.get('/passport/admin/recalls', { params });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  createRecall: async (batchId, payload) => {
+    try {
+      const response = await axios.post(`/passport/${encodeURIComponent(batchId)}/recalls`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  updateRecall: async (batchId, recallId, payload) => {
+    try {
+      const response = await axios.put(
+        `/passport/${encodeURIComponent(batchId)}/recalls/${recallId}`,
+        payload
+      );
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  listFeedback: async (params = {}) => {
+    try {
+      const response = await axios.get('/passport/admin/feedback', { params });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  moderateFeedback: async (feedbackId, payload) => {
+    try {
+      const response = await axios.put(`/passport/admin/feedback/${feedbackId}`, payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getAnalytics: async (days = 30) => {
+    try {
+      const response = await axios.get('/passport/admin/analytics', { params: { days } });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+};
+
+export const sustainabilityAPI = {
+  getMethodology: async () => {
+    try {
+      const response = await axios.get('/sustainability/methodology');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getPublicSummary: async (batchId) => {
+    try {
+      const response = await axios.get(`/sustainability/public/${encodeURIComponent(batchId)}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  listEmissionFactors: async (params = {}) => {
+    try {
+      const response = await axios.get('/sustainability/admin/factors', { params });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  createEmissionFactor: async (payload) => {
+    try {
+      const response = await axios.post('/sustainability/admin/factors', payload);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  listActiveFactors: async () => {
+    try {
+      const response = await axios.get('/sustainability/factors');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  retireEmissionFactor: async (factorId) => {
+    try {
+      const response = await axios.patch(
+        `/sustainability/admin/factors/${encodeURIComponent(factorId)}/retire`
+      );
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getAnalytics: async (days = 30) => {
+    try {
+      const response = await axios.get('/sustainability/admin/analytics', { params: { days } });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  listRecords: async (batchId, params = {}) => {
+    try {
+      const response = await axios.get(`/sustainability/${encodeURIComponent(batchId)}/records`, {
+        params,
+      });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  createRecord: async (batchId, payload) => {
+    try {
+      const response = await axios.post(
+        `/sustainability/${encodeURIComponent(batchId)}/records`,
+        payload
+      );
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  listAssessments: async (batchId) => {
+    try {
+      const response = await axios.get(
+        `/sustainability/${encodeURIComponent(batchId)}/assessments`
+      );
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  getLatestAssessment: async (batchId) => {
+    try {
+      const response = await axios.get(
+        `/sustainability/${encodeURIComponent(batchId)}/assessments/latest`
+      );
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  computeAssessment: async (batchId, payload = {}) => {
+    try {
+      const response = await axios.post(
+        `/sustainability/${encodeURIComponent(batchId)}/assessments`,
+        payload
+      );
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+
+  downloadReport: async (batchId, assessmentId, type = 'csv') => {
+    try {
+      const response = await axios.get(
+        `/sustainability/${encodeURIComponent(batchId)}/assessments/${encodeURIComponent(
+          assessmentId
+        )}/report/${type}`,
+        { responseType: 'blob' }
+      );
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+};
+
+const api = {
   batchAPI,
   userAPI,
   transportAPI,
   blockchainAPI,
+  sellerAPI,
+  productAPI,
+  orderAPI,
+  shipmentAPI,
+  paymentAPI,
+  ratingAPI,
+  supplyChainAPI,
+  cropSaleSettlementAPI,
+  adminAPI,
+  passportAPI,
+  sustainabilityAPI,
   setAuthToken
 };
+
+export default api;
+
+

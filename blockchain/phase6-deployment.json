@@ -1,0 +1,31 @@
+{
+  "phase": "Phase 6",
+  "network": "localhost",
+  "chainId": "31337",
+  "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "timestamp": "2026-12-14T15:39:29.350Z",
+  "supplyChainAddress": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "microloanAddress": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+  "settlementAddress": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+  "microloanTransactionHash": "0xf143a8c6e468a93abc1f677eaa7fdee8ca4f4b7eb75ec33bc9dd3c6af3f76364",
+  "settlementTransactionHash": "0xaf5ea63cfcae9b312b6daf44a60a4a2332f516d4b5c8869c6afc95183e68f13d",
+  "linkMicroloanTransactionHash": "0x385a8ea3d91327016758fc15ffd2efe44ba1abe189f774bb2b06294d3a1a8788",
+  "linkSettlementTransactionHash": "0xfeed3965315ab172963722593c5904c8cb337ddc546340221762c9cc4c07a904",
+  "microloanBlockNumber": 7,
+  "settlementBlockNumber": 8,
+  "configurationBlockNumber": 10,
+  "previousMicroloanAddress": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+  "previousSettlementAddress": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+  "checks": {
+    "microloanBytecodeMatches": true,
+    "settlementBytecodeSizeMatches": true,
+    "microloanHasCode": true,
+    "settlementHasCode": true,
+    "settlementLinkedToMicroloan": true,
+    "microloanLinkedToSettlement": true,
+    "settlementSupplyChainMatches": true,
+    "microloanOwnerIsDeployer": true,
+    "settlementOwnerIsDeployer": true
+  },
+  "deploymentGenerationId": "phase9-fresh-31337-2026-12-14T15-39-30-092Z"
+}

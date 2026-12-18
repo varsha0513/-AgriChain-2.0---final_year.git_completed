@@ -11,9 +11,8 @@ import StatusTimeline from '../components/StatusTimeline';
 
 const BatchDetails = () => {
   const { id } = useParams();
-  const [batch, setBatch] = useState(null);
   const [batchData, setBatchData] = useState(null);
-  const [blockchainData, setBlockchainData] = useState(null);
+  const [provenance, setProvenance] = useState(null);
   const [ipfsUrl, setIpfsUrl] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -31,11 +30,10 @@ const BatchDetails = () => {
       console.log('Batch response:', response.data);
       
       if (response.data.success) {
-        const { batch, blockchain, ipfsUrl } = response.data.data;
+        const { batch, provenance: provenanceData, ipfsUrl } = response.data.data;
         setBatchData(batch);
-        setBlockchainData(blockchain);
+        setProvenance(provenanceData);
         setIpfsUrl(ipfsUrl);
-        setBatch(batch); // Keep for backward compatibility
       } else {
         setError('Failed to load batch details');
       }
@@ -117,7 +115,6 @@ const BatchDetails = () => {
   const distributorInfo = {
     name: distributorEvent?.updatedBy?.name || 'Distributor Partner',
     organization: distributorEvent?.updatedBy?.organization || 'AgriChain Network',
-    phone: distributorEvent?.updatedBy?.phoneNumber || 'Not shared',
   };
 
   const transportInfo = {
@@ -243,7 +240,6 @@ const BatchDetails = () => {
                   <p className="text-sm text-gray-500">Distributor</p>
                   <p className="text-lg font-semibold text-gray-900">{distributorInfo.name}</p>
                   <p className="text-sm text-gray-600">{distributorInfo.organization}</p>
-                  <p className="text-xs text-gray-500">Phone: {distributorInfo.phone}</p>
                 </div>
               </div>
 
@@ -266,18 +262,30 @@ const BatchDetails = () => {
               Blockchain Verification
             </h2>
             <div className="space-y-4">
-              <div className="p-4 bg-green-50 rounded-lg border border-green-200">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-600 mb-1">Transaction Hash</p>
-                    <p className="font-mono text-sm text-gray-900 break-all">
-                      {batchData.blockchainTxHash || 'Not recorded'}
-                    </p>
-                  </div>
-                  {batchData.blockchainTxHash && (
-                    <ExternalLink className="w-5 h-5 text-gray-400 cursor-pointer hover:text-primary-600" />
-                  )}
-                </div>
+              <div className={`p-4 rounded-lg border ${
+                provenance?.status === 'confirmed'
+                  ? 'bg-green-50 border-green-200'
+                  : provenance?.status === 'pending'
+                  ? 'bg-amber-50 border-amber-200'
+                  : 'bg-gray-50 border-gray-200'
+              }`}>
+                <p className="text-sm text-gray-600 mb-1">Provenance status</p>
+                <p className="font-semibold text-gray-900">
+                  {provenance?.status === 'confirmed'
+                    ? 'Confirmed on-chain'
+                    : provenance?.status === 'pending'
+                    ? 'Transaction pending verification'
+                    : provenance?.status === 'legacy-demo'
+                    ? 'Historical demo record (not on-chain)'
+                    : 'Off-chain record only'}
+                </p>
+                {provenance?.txHash ? (
+                  <p className="font-mono text-sm text-gray-900 break-all mt-2">
+                    {provenance.txHash}
+                  </p>
+                ) : (
+                  <p className="text-sm text-gray-600 mt-2">No on-chain transaction hash.</p>
+                )}
               </div>
 
               <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">

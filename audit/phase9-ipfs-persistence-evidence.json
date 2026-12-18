@@ -1,0 +1,63 @@
+﻿{
+    "generatedAt":  "2026-12-11T15:48:31.2237322Z",
+    "repository":  "C:\\Users\\varsh\\Downloads\\AgriChain A Blockchain-Enabled Agricultural\\.ipfs",
+    "kuboVersion":  "0.43.2",
+    "api":  "http://127.0.0.1:5001",
+    "gateway":  "http://127.0.0.1:8082",
+    "cid":  "QmcoLeHcS8Bc83S61Eu4jqDcKGBKcDNQzAjgHzZQpfghwJ",
+    "sha256":  "47040a5e4c27ae5b96e67d546075ebc653069408c4b31db7267af9a6dadb9619",
+    "beforeRestart":  {
+                          "checkedAt":  "2026-12-11T15:47:57.743Z",
+                          "cid":  "QmcoLeHcS8Bc83S61Eu4jqDcKGBKcDNQzAjgHzZQpfghwJ",
+                          "sha256Expected":  "47040a5e4c27ae5b96e67d546075ebc653069408c4b31db7267af9a6dadb9619",
+                          "backend":  {
+                                          "status":  200,
+                                          "bytes":  80,
+                                          "sha256":  "47040a5e4c27ae5b96e67d546075ebc653069408c4b31db7267af9a6dadb9619",
+                                          "integrityHeader":  "verified",
+                                          "matches":  true
+                                      },
+                          "gateway":  {
+                                          "status":  200,
+                                          "bytes":  80,
+                                          "sha256":  "47040a5e4c27ae5b96e67d546075ebc653069408c4b31db7267af9a6dadb9619",
+                                          "matches":  true
+                                      },
+                          "pin":  {
+                                      "status":  200,
+                                      "keys":  [
+                                                   "QmcoLeHcS8Bc83S61Eu4jqDcKGBKcDNQzAjgHzZQpfghwJ"
+                                               ],
+                                      "type":  "recursive"
+                                  },
+                          "pass":  true
+                      },
+    "afterRestart":  {
+                         "checkedAt":  "2026-12-11T15:48:30.901Z",
+                         "cid":  "QmcoLeHcS8Bc83S61Eu4jqDcKGBKcDNQzAjgHzZQpfghwJ",
+                         "sha256Expected":  "47040a5e4c27ae5b96e67d546075ebc653069408c4b31db7267af9a6dadb9619",
+                         "backend":  {
+                                         "status":  200,
+                                         "bytes":  80,
+                                         "sha256":  "47040a5e4c27ae5b96e67d546075ebc653069408c4b31db7267af9a6dadb9619",
+                                         "integrityHeader":  "verified",
+                                         "matches":  true
+                                     },
+                         "gateway":  {
+                                         "status":  200,
+                                         "bytes":  80,
+                                         "sha256":  "47040a5e4c27ae5b96e67d546075ebc653069408c4b31db7267af9a6dadb9619",
+                                         "matches":  true
+                                     },
+                         "pin":  {
+                                     "status":  200,
+                                     "keys":  [
+                                                  "QmcoLeHcS8Bc83S61Eu4jqDcKGBKcDNQzAjgHzZQpfghwJ"
+                                              ],
+                                     "type":  "recursive"
+                                 },
+                         "pass":  true
+                     },
+    "daemonRestarted":  true,
+    "pass":  true
+}

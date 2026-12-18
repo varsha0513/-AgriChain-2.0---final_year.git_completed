@@ -30,7 +30,7 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['Farmer', 'Distributor', 'Transport', 'Retailer', 'Consumer'],
+      enum: ['Farmer', 'Distributor', 'Transport', 'Retailer', 'Consumer', 'Seller', 'Financier', 'Admin'],
       required: [true, 'Role is required'],
     },
     phoneNumber: {
@@ -140,6 +140,74 @@ const userSchema = new mongoose.Schema(
         default: 0,
       },
     },
+    sellerProfile: {
+      businessName: { type: String, trim: true },
+      businessType: { type: String, trim: true },
+      gstNumber: { type: String, trim: true },
+      panNumber: { type: String, trim: true },
+      licenseNumber: { type: String, trim: true },
+      address: { type: String, trim: true },
+      city: { type: String, trim: true },
+      state: { type: String, trim: true },
+      pincode: { type: String, trim: true },
+      contactNumber: { type: String, trim: true },
+      documents: [
+        {
+          docType: { type: String, trim: true },
+          fileName: String,
+          fileType: String,
+          fileData: String,
+          url: String,
+          uploadedAt: { type: Date, default: Date.now },
+        },
+      ],
+      verificationStatus: {
+        type: String,
+        enum: ['NotSubmitted', 'Pending', 'Verified', 'Rejected'],
+        default: 'NotSubmitted',
+      },
+      verificationNotes: { type: String, trim: true, default: '' },
+      verifiedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+      verifiedAt: { type: Date },
+      profileCompleted: { type: Boolean, default: false },
+      completionPercentage: { type: Number, default: 0 },
+    },
+    financierProfile: {
+      organizationName: { type: String, trim: true },
+      registrationNumber: { type: String, trim: true },
+      licenseNumber: { type: String, trim: true },
+      contactNumber: { type: String, trim: true },
+      address: { type: String, trim: true },
+      city: { type: String, trim: true },
+      state: { type: String, trim: true },
+      pincode: { type: String, trim: true },
+      documents: [
+        {
+          docType: { type: String, trim: true },
+          fileName: String,
+          fileType: String,
+          fileData: String,
+          url: String,
+          uploadedAt: { type: Date, default: Date.now },
+        },
+      ],
+      verificationStatus: {
+        type: String,
+        enum: ['NotSubmitted', 'Pending', 'Verified', 'Rejected'],
+        default: 'NotSubmitted',
+      },
+      verificationNotes: { type: String, trim: true, default: '' },
+      verifiedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+      verifiedAt: { type: Date },
+      profileCompleted: { type: Boolean, default: false },
+      completionPercentage: { type: Number, default: 0 },
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -149,6 +217,8 @@ const userSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+userSchema.index({ role: 1 });
 
 // Hash password before saving
 userSchema.pre('save', async function (next) {

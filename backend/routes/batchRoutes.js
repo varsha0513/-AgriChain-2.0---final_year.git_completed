@@ -60,12 +60,52 @@ router.post(
   batchController.updateTransportStatus
 );
 
-// Update live transport GPS location (Transport only)
+// Update live transport GPS location (Transport or Admin)
 router.post(
   '/transport/location',
   protect,
-  authorize('Transport'),
+  authorize('Transport', 'Admin'),
   batchController.updateTransportLocation
+);
+
+// Start, pause, resume, or stop batch tracking (explicit consent required to start)
+router.post(
+  '/transport/tracking/start',
+  protect,
+  authorize('Transport', 'Admin'),
+  batchController.startBatchTracking
+);
+router.post(
+  '/transport/tracking/pause',
+  protect,
+  authorize('Transport', 'Admin'),
+  batchController.pauseBatchTracking
+);
+router.post(
+  '/transport/tracking/resume',
+  protect,
+  authorize('Transport', 'Admin'),
+  batchController.resumeBatchTracking
+);
+router.post(
+  '/transport/tracking/stop',
+  protect,
+  authorize('Transport', 'Admin'),
+  batchController.stopBatchTracking
+);
+
+// Manager-only raw tracking analytics and geofence configuration
+router.get(
+  '/:id/tracking/analytics',
+  protect,
+  authorize('Transport', 'Admin'),
+  batchController.getBatchTrackingAnalytics
+);
+router.patch(
+  '/:id/geofence',
+  protect,
+  authorize('Transport', 'Admin'),
+  batchController.setBatchGeofence
 );
 
 // Confirm delivery (Transport only)
@@ -102,6 +142,9 @@ router.post(
 
 // Payment history for current user
 router.get('/payment/history', protect, batchController.getPaymentHistory);
+
+// Marketplace listings (Public, read-only, additive)
+router.get('/marketplace', batchController.getMarketplaceBatches);
 
 // Get batch GPS tracking (Public)
 router.get('/:id/tracking', batchController.getBatchTracking);

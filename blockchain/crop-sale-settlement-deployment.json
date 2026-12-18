@@ -1,0 +1,15 @@
+{
+  "address": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+  "supplyChainAddress": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "microloanAddress": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+  "contract": "CropSaleSettlement",
+  "phase": "Phase 6",
+  "network": "localhost",
+  "chainId": "31337",
+  "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "timestamp": "2026-12-14T15:39:29.350Z",
+  "blockNumber": 8,
+  "transactionHash": "0xaf5ea63cfcae9b312b6daf44a60a4a2332f516d4b5c8869c6afc95183e68f13d",
+  "previousAddress": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+  "deploymentGenerationId": "phase9-fresh-31337-2026-12-14T15-39-30-092Z"
+}

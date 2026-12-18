@@ -11,6 +11,21 @@ contract SupplyChain {
     // ============ State Variables ============
     
     enum Role { None, Farmer, Distributor, Transport, Retailer, Consumer }
+
+    enum BatchStatus {
+        None,
+        Registered,
+        Available,
+        AssignedToTransport,
+        InTransit,
+        Delivered,
+        Received,
+        Cancelled
+    }
+
+    enum CustodyStatus { None, Farmer, Distributor, Transporter, Retailer }
+
+    enum ShipmentStatus { None, Assigned, Accepted, PickedUp, InTransit, Delivered, Received }
     
     struct Batch {
         string batchId;
@@ -21,6 +36,8 @@ contract SupplyChain {
         uint256 createdAt;
         uint256 updatedAt;
         bool exists;
+        BatchStatus status;
+        CustodyStatus custody;
     }
     
     struct QualityRecord {
@@ -34,6 +51,12 @@ contract SupplyChain {
         address assignedBy;
         uint256 assignedAt;
         bool exists;
+        address recipient;
+        ShipmentStatus status;
+        uint256 acceptedAt;
+        uint256 pickedUpAt;
+        uint256 deliveredAt;
+        uint256 receivedAt;
     }
     
     // Mappings
@@ -98,6 +121,43 @@ contract SupplyChain {
         string indexed batchId,
         address indexed assignedBy,
         address indexed transporter,
+        uint256 timestamp
+    );
+
+    event ShipmentAssigned(
+        string indexed batchId,
+        address indexed distributor,
+        address indexed transporter,
+        address recipient,
+        uint256 timestamp
+    );
+
+    event TransportAssignmentAccepted(
+        string indexed batchId,
+        address indexed transporter,
+        uint256 timestamp
+    );
+
+    event ShipmentPickedUp(
+        string indexed batchId,
+        address indexed transporter,
+        string location,
+        uint256 timestamp
+    );
+
+    event ShipmentDelivered(
+        string indexed batchId,
+        address indexed transporter,
+        address indexed recipient,
+        string recipientName,
+        uint256 timestamp
+    );
+
+    event RetailerReceiptConfirmed(
+        string indexed batchId,
+        address indexed retailer,
+        address indexed distributor,
+        string notes,
         uint256 timestamp
     );
     
@@ -192,6 +252,8 @@ contract SupplyChain {
         newBatch.createdAt = block.timestamp;
         newBatch.updatedAt = block.timestamp;
         newBatch.exists = true;
+        newBatch.status = BatchStatus.Registered;
+        newBatch.custody = CustodyStatus.Farmer;
         
         newBatch.statusUpdates.push("Batch created by farmer");
         batchHistory[_batchId].push(msg.sender);
@@ -210,16 +272,39 @@ contract SupplyChain {
         string memory _batchId,
         address _to,
         string memory _updateMsg
-    ) external onlyAuthorizedTransfer batchExists(_batchId) {
+    ) external batchExists(_batchId) {
         Batch storage batch = batches[_batchId];
-        
+        Role ownerRole = userRoles[msg.sender];
+        Role recipientRole = userRoles[_to];
+
         require(batch.currentOwner == msg.sender, "You are not the current owner");
         require(_to != address(0), "Invalid recipient address");
-        require(userRoles[_to] != Role.None, "Recipient must have a role");
+        require(_to != msg.sender, "Cannot transfer to self");
+        require(recipientRole != Role.None, "Recipient must have a role");
         require(bytes(_updateMsg).length > 0, "Update message cannot be empty");
-        
+
+        if (ownerRole == Role.Farmer) {
+            require(recipientRole == Role.Distributor, "Farmer can only transfer to a distributor");
+        } else if (ownerRole == Role.Distributor) {
+            require(recipientRole == Role.Retailer, "Distributor can only transfer to a retailer");
+        } else {
+            revert("Only farmer or distributor owners can transfer");
+        }
+
+        TransportAssignment storage assignment = transportAssignments[_batchId];
+        require(
+            !assignment.exists ||
+                assignment.status == ShipmentStatus.Delivered ||
+                assignment.status == ShipmentStatus.Received,
+            "Batch is in transporter custody"
+        );
+
         address previousOwner = batch.currentOwner;
         batch.currentOwner = _to;
+        batch.custody = recipientRole == Role.Distributor
+            ? CustodyStatus.Distributor
+            : CustodyStatus.Retailer;
+        batch.status = BatchStatus.Available;
         batch.updatedAt = block.timestamp;
         batch.statusUpdates.push(_updateMsg);
         batchHistory[_batchId].push(_to);
@@ -235,37 +320,204 @@ contract SupplyChain {
     function assignTransporter(
         string memory _batchId,
         address _transporter
-    ) external onlyDistributor batchExists(_batchId) {
+    ) external {
+        _assignShipment(_batchId, _transporter, address(0));
+    }
+
+    /**
+     * @dev Assign a transporter while legal ownership remains with the distributor.
+     * The retailer recipient is used later for receipt confirmation and ownership transfer.
+     */
+    function assignShipment(
+        string memory _batchId,
+        address _transporter,
+        address _recipient
+    ) external {
+        _assignShipment(_batchId, _transporter, _recipient);
+    }
+
+    function _assignShipment(
+        string memory _batchId,
+        address _transporter,
+        address _recipient
+    ) internal batchExists(_batchId) {
+        Role callerRole = userRoles[msg.sender];
+        require(callerRole == Role.Distributor, "Only distributors can assign a transporter");
         require(_transporter != address(0), "Invalid transporter address");
         require(userRoles[_transporter] == Role.Transport, "Transporter must have transport role");
+        require(_recipient == address(0) || userRoles[_recipient] == Role.Retailer, "Recipient must be a retailer");
 
         Batch storage batch = batches[_batchId];
         require(batch.currentOwner == msg.sender, "Only the current distributor owner can assign a transporter");
+        require(batch.status == BatchStatus.Available, "Batch is not available for shipment");
+
+        TransportAssignment storage assignment = transportAssignments[_batchId];
+        require(
+            !assignment.exists ||
+                assignment.status == ShipmentStatus.Received ||
+                assignment.status == ShipmentStatus.Delivered,
+            "Existing shipment is still active"
+        );
 
         transportAssignments[_batchId] = TransportAssignment({
             transporter: _transporter,
             assignedBy: msg.sender,
             assignedAt: block.timestamp,
-            exists: true
+            exists: true,
+            recipient: _recipient,
+            status: ShipmentStatus.Assigned,
+            acceptedAt: 0,
+            pickedUpAt: 0,
+            deliveredAt: 0,
+            receivedAt: 0
         });
 
+        batch.status = BatchStatus.AssignedToTransport;
         batch.updatedAt = block.timestamp;
         batch.statusUpdates.push("Transporter assigned");
 
         emit TransporterAssigned(_batchId, msg.sender, _transporter, block.timestamp);
+        emit ShipmentAssigned(_batchId, msg.sender, _transporter, _recipient, block.timestamp);
+    }
+
+    /**
+     * @dev Transporter accepts the assignment. Ownership does not change.
+     */
+    function acceptTransportAssignment(string memory _batchId) external batchExists(_batchId) {
+        TransportAssignment storage assignment = transportAssignments[_batchId];
+        require(assignment.exists, "No transporter assignment");
+        require(assignment.transporter == msg.sender, "Only the assigned transporter can accept");
+        require(assignment.status == ShipmentStatus.Assigned, "Assignment is not pending acceptance");
+
+        assignment.status = ShipmentStatus.Accepted;
+        assignment.acceptedAt = block.timestamp;
+
+        batches[_batchId].updatedAt = block.timestamp;
+        batches[_batchId].statusUpdates.push("Transport assignment accepted");
+
+        emit TransportAssignmentAccepted(_batchId, msg.sender, block.timestamp);
+    }
+
+    /**
+     * @dev Transporter confirms physical pickup. Custody changes, ownership does not.
+     */
+    function confirmPickup(string memory _batchId, string memory _location) external batchExists(_batchId) {
+        require(bytes(_location).length > 0, "Location cannot be empty");
+
+        TransportAssignment storage assignment = transportAssignments[_batchId];
+        Batch storage batch = batches[_batchId];
+        require(assignment.exists, "No transporter assignment");
+        require(assignment.transporter == msg.sender, "Only the assigned transporter can confirm pickup");
+        require(assignment.status == ShipmentStatus.Accepted, "Assignment is not accepted");
+
+        assignment.status = ShipmentStatus.PickedUp;
+        assignment.pickedUpAt = block.timestamp;
+        batch.custody = CustodyStatus.Transporter;
+        batch.status = BatchStatus.InTransit;
+        batch.updatedAt = block.timestamp;
+        batch.statusUpdates.push(string(abi.encodePacked("Picked up at ", _location)));
+
+        emit ShipmentPickedUp(_batchId, msg.sender, _location, block.timestamp);
+    }
+
+    /**
+     * @dev Assigned transporter updates shipment progress. Ownership remains unchanged.
+     */
+    function updateShipmentStatus(
+        string memory _batchId,
+        string memory _status,
+        string memory _location
+    ) external batchExists(_batchId) {
+        require(bytes(_status).length > 0, "Status cannot be empty");
+        require(bytes(_location).length > 0, "Location cannot be empty");
+
+        TransportAssignment storage assignment = transportAssignments[_batchId];
+        require(assignment.exists, "No transporter assignment");
+        require(assignment.transporter == msg.sender, "Only the assigned transporter can update shipment");
+        require(
+            assignment.status == ShipmentStatus.PickedUp || assignment.status == ShipmentStatus.InTransit,
+            "Shipment is not in transit"
+        );
+
+        assignment.status = ShipmentStatus.InTransit;
+        Batch storage batch = batches[_batchId];
+        batch.status = BatchStatus.InTransit;
+        batch.updatedAt = block.timestamp;
+
+        string memory updateMsg = string(abi.encodePacked(_status, " at ", _location));
+        batch.statusUpdates.push(updateMsg);
+
+        emit StatusUpdated(_batchId, msg.sender, _status, _location, block.timestamp);
+    }
+
+    /**
+     * @dev Transporter confirms delivery to the assigned retailer recipient.
+     */
+    function confirmDelivery(
+        string memory _batchId,
+        string memory _recipientName
+    ) external batchExists(_batchId) {
+        require(bytes(_recipientName).length > 0, "Recipient name cannot be empty");
+
+        TransportAssignment storage assignment = transportAssignments[_batchId];
+        Batch storage batch = batches[_batchId];
+        require(assignment.exists, "No transporter assignment");
+        require(assignment.transporter == msg.sender, "Only the assigned transporter can confirm delivery");
+        require(
+            assignment.status == ShipmentStatus.PickedUp || assignment.status == ShipmentStatus.InTransit,
+            "Shipment is not in transit"
+        );
+
+        assignment.status = ShipmentStatus.Delivered;
+        assignment.deliveredAt = block.timestamp;
+        batch.status = BatchStatus.Delivered;
+        batch.updatedAt = block.timestamp;
+        batch.statusUpdates.push(string(abi.encodePacked("Delivered to ", _recipientName)));
+
+        emit BatchDelivered(_batchId, msg.sender, _recipientName, block.timestamp);
+        emit ShipmentDelivered(_batchId, msg.sender, assignment.recipient, _recipientName, block.timestamp);
+    }
+
+    /**
+     * @dev Retailer confirms physical receipt. Legal ownership moves from distributor
+     * to retailer only at this point, after delivery.
+     */
+    function confirmReceipt(string memory _batchId, string memory _notes) external batchExists(_batchId) {
+        TransportAssignment storage assignment = transportAssignments[_batchId];
+        Batch storage batch = batches[_batchId];
+
+        require(assignment.exists, "No transporter assignment");
+        require(assignment.status == ShipmentStatus.Delivered, "Shipment is not delivered");
+        require(assignment.recipient != address(0), "Shipment has no retailer recipient");
+        require(msg.sender == assignment.recipient, "Only the assigned retailer can confirm receipt");
+        require(userRoles[msg.sender] == Role.Retailer, "Caller must be a retailer");
+
+        address distributor = batch.currentOwner;
+        assignment.status = ShipmentStatus.Received;
+        assignment.receivedAt = block.timestamp;
+        batch.currentOwner = msg.sender;
+        batch.custody = CustodyStatus.Retailer;
+        batch.status = BatchStatus.Received;
+        batch.updatedAt = block.timestamp;
+        batch.statusUpdates.push("Retailer confirmed receipt");
+        batchHistory[_batchId].push(msg.sender);
+
+        string memory message = bytes(_notes).length > 0 ? _notes : "Retailer confirmed receipt";
+        emit RetailerReceiptConfirmed(_batchId, msg.sender, distributor, message, block.timestamp);
+        emit BatchTransferred(_batchId, distributor, msg.sender, "Ownership transferred on retailer receipt", block.timestamp);
     }
     
     /**
      * @dev Record quality inspection
      * @param _batchId ID of the batch
-     * @param _qualityHash IPFS hash of quality inspection document
+     * @param _qualityHash Off-chain quality document hash
      */
     function recordQuality(
         string memory _batchId,
         string memory _qualityHash
     ) external batchExists(_batchId) {
         require(bytes(_qualityHash).length > 0, "Quality hash cannot be empty");
-        
+
         Role role = userRoles[msg.sender];
         require(
             role == Role.Farmer ||
@@ -273,6 +525,14 @@ contract SupplyChain {
             role == Role.Transport ||
             role == Role.Retailer,
             "Unauthorized to record quality"
+        );
+
+        Batch storage batch = batches[_batchId];
+        TransportAssignment storage assignment = transportAssignments[_batchId];
+        require(
+            msg.sender == batch.currentOwner ||
+                (assignment.exists && msg.sender == assignment.transporter),
+            "Only owner or assigned transporter can record quality"
         );
         
         QualityRecord memory newRecord = QualityRecord({
@@ -282,7 +542,7 @@ contract SupplyChain {
         });
         
         qualityRecords[_batchId].push(newRecord);
-        batches[_batchId].statusUpdates.push("Quality inspection recorded");
+        batch.statusUpdates.push("Quality inspection recorded");
         
         emit QualityRecorded(_batchId, msg.sender, _qualityHash, block.timestamp);
     }
@@ -300,16 +560,15 @@ contract SupplyChain {
     ) external batchExists(_batchId) {
         require(bytes(_status).length > 0, "Status cannot be empty");
         require(bytes(_location).length > 0, "Location cannot be empty");
-        
-        Role role = userRoles[msg.sender];
+
+        Batch storage batch = batches[_batchId];
+        TransportAssignment storage assignment = transportAssignments[_batchId];
         require(
-            role == Role.Transport ||
-            role == Role.Distributor ||
-            role == Role.Retailer,
+            msg.sender == batch.currentOwner ||
+                (assignment.exists && msg.sender == assignment.transporter),
             "Unauthorized to update status"
         );
-        
-        Batch storage batch = batches[_batchId];
+
         batch.updatedAt = block.timestamp;
         
         string memory updateMsg = string(abi.encodePacked(
@@ -320,32 +579,6 @@ contract SupplyChain {
         batch.statusUpdates.push(updateMsg);
         
         emit StatusUpdated(_batchId, msg.sender, _status, _location, block.timestamp);
-    }
-    
-    /**
-     * @dev Confirm delivery
-     * @param _batchId ID of the batch
-     * @param _recipientName Name of the recipient
-     */
-    function confirmDelivery(
-        string memory _batchId,
-        string memory _recipientName
-    ) external batchExists(_batchId) {
-        require(bytes(_recipientName).length > 0, "Recipient name cannot be empty");
-        
-        Role role = userRoles[msg.sender];
-        require(role == Role.Transport, "Only transport can confirm delivery");
-        
-        Batch storage batch = batches[_batchId];
-        batch.updatedAt = block.timestamp;
-        
-        string memory deliveryMsg = string(abi.encodePacked(
-            "Delivered to ",
-            _recipientName
-        ));
-        batch.statusUpdates.push(deliveryMsg);
-        
-        emit BatchDelivered(_batchId, msg.sender, _recipientName, block.timestamp);
     }
     
     // ============ Getter Functions ============
@@ -439,6 +672,52 @@ contract SupplyChain {
             assignment.transporter,
             assignment.assignedBy,
             assignment.assignedAt,
+            assignment.exists
+        );
+    }
+
+    function getBatchState(string memory _batchId)
+        external
+        view
+        batchExists(_batchId)
+        returns (
+            BatchStatus status,
+            CustodyStatus custody,
+            address currentOwner
+        )
+    {
+        Batch storage batch = batches[_batchId];
+        return (batch.status, batch.custody, batch.currentOwner);
+    }
+
+    function getShipment(string memory _batchId)
+        external
+        view
+        batchExists(_batchId)
+        returns (
+            address transporter,
+            address assignedBy,
+            address recipient,
+            ShipmentStatus status,
+            uint256 assignedAt,
+            uint256 acceptedAt,
+            uint256 pickedUpAt,
+            uint256 deliveredAt,
+            uint256 receivedAt,
+            bool exists
+        )
+    {
+        TransportAssignment storage assignment = transportAssignments[_batchId];
+        return (
+            assignment.transporter,
+            assignment.assignedBy,
+            assignment.recipient,
+            assignment.status,
+            assignment.assignedAt,
+            assignment.acceptedAt,
+            assignment.pickedUpAt,
+            assignment.deliveredAt,
+            assignment.receivedAt,
             assignment.exists
         );
     }

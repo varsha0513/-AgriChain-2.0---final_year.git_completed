@@ -1,0 +1,16 @@
+{
+  "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+  "contract": "Microloan",
+  "phase": "Phase 6",
+  "network": "localhost",
+  "chainId": "31337",
+  "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "timestamp": "2026-12-14T15:39:29.350Z",
+  "blockNumber": 7,
+  "transactionHash": "0xf143a8c6e468a93abc1f677eaa7fdee8ca4f4b7eb75ec33bc9dd3c6af3f76364",
+  "authorizedSettlement": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+  "testLedger": true,
+  "amountUnit": "paise represented in wei",
+  "previousAddress": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+  "deploymentGenerationId": "phase9-fresh-31337-2026-12-14T15-39-30-092Z"
+}

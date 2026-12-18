@@ -1,0 +1,641 @@
+{
+  "title": "AgriChain Phase 8 sustainability runtime verification",
+  "generatedAt": "2026-12-10T18:54:50.181Z",
+  "startedAt": "2026-12-10T18:54:48.630Z",
+  "durationMs": 1551,
+  "runTag": "mxhx2c6upwye",
+  "environment": {
+    "root": "C:\\Users\\varsh\\Downloads\\AgriChain A Blockchain-Enabled Agricultural",
+    "rpcUrl": "http://127.0.0.1:8545",
+    "apiBase": "http://127.0.0.1:5000/api",
+    "frontendUrl": "http://localhost:3000",
+    "chainId": "31337"
+  },
+  "workflow": {
+    "batchId": "P8-mxhx2c6upwye-52y2",
+    "factorKey": "runtime.energy.mxhx2c6upwye",
+    "transactions": {
+      "registration": "0x7595e6966602461c80d39f1e56456b51c2e86e758f05f11341bcbb579d05f5df"
+    },
+    "deployments": {
+      "supplyChain": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      "chainId": "31337"
+    },
+    "factor": {
+      "id": "6b1af579e59d27fbe3bad272",
+      "key": "runtime.energy.mxhx2c6upwye",
+      "version": 1
+    },
+    "assessment": {
+      "id": "6b1af579e59d27fbe3bad2a7",
+      "version": 1,
+      "totalKgCo2e": 50,
+      "coveragePercent": 50
+    }
+  },
+  "checks": [
+    {
+      "id": "backend.health",
+      "description": "Backend health endpoint is available",
+      "passed": true,
+      "details": {
+        "apiBase": "http://127.0.0.1:5000/api"
+      }
+    },
+    {
+      "id": "chain.network",
+      "description": "Local chain is reachable with the expected chain ID",
+      "passed": true,
+      "details": {
+        "rpcUrl": "http://127.0.0.1:8545",
+        "chainId": "31337"
+      }
+    },
+    {
+      "id": "farmer.login",
+      "description": "Seeded farmer can authenticate",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Login successful"
+      }
+    },
+    {
+      "id": "admin.login",
+      "description": "Runtime administrator can authenticate",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Login successful"
+      }
+    },
+    {
+      "id": "actor.roles",
+      "description": "Authenticated actors have the expected roles",
+      "passed": true,
+      "details": {
+        "farmerRole": "Farmer",
+        "adminRole": "Admin"
+      }
+    },
+    {
+      "id": "chain.batch.created",
+      "description": "A batch was registered on the SupplyChain contract",
+      "passed": true,
+      "details": {
+        "batchId": "P8-mxhx2c6upwye-52y2",
+        "txHash": "0x7595e6966602461c80d39f1e56456b51c2e86e758f05f11341bcbb579d05f5df"
+      }
+    },
+    {
+      "id": "batch.register",
+      "description": "Backend registers the on-chain batch record",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Crop batch registered successfully"
+      }
+    },
+    {
+      "id": "passport.pre",
+      "description": "Public passport is readable before any assessment exists",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "sustainability.unavailable.before",
+      "description": "Passport states no environmental score before an assessment exists",
+      "passed": true,
+      "details": {
+        "sustainability": {
+          "available": false,
+          "status": "no-assessment",
+          "message": "No finalized sustainability assessment is available for this batch. No environmental score is being claimed.",
+          "disclaimer": "These figures are calculated from self-reported, estimated, measured, or independently verified records supplied by platform users. They are not a certification, not a full life-cycle assessment, and not a guarantee of environmental performance."
+        }
+      }
+    },
+    {
+      "id": "factor.rbac",
+      "description": "Non-admin cannot create emission factors",
+      "passed": true,
+      "details": {
+        "status": 403
+      }
+    },
+    {
+      "id": "factor.create",
+      "description": "Administrator can register a documented emission factor",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Emission factor registered"
+      }
+    },
+    {
+      "id": "factor.persisted",
+      "description": "Registered factor stores category, unit, value, and source",
+      "passed": true,
+      "details": {
+        "factor": {
+          "key": "runtime.energy.mxhx2c6upwye",
+          "category": "energy",
+          "label": "Runtime grid electricity",
+          "factorValueKgCo2ePerUnit": 0.5,
+          "activityUnit": "kWh",
+          "resultUnit": "kg CO2e",
+          "source": "Phase 8 runtime verification fixture",
+          "sourceUrl": "https://example.invalid/runtime-fixture",
+          "region": "",
+          "version": 1,
+          "effectiveFrom": "2026-12-10T18:54:49.520Z",
+          "status": "active",
+          "verification": "documented-source",
+          "notes": "Created by runtime verifier and retired at the end.",
+          "createdBy": "6b1639dd037affebcb4db32e",
+          "_id": "6b1af579e59d27fbe3bad272",
+          "createdAt": "2026-12-10T18:54:49.522Z",
+          "updatedAt": "2026-12-10T18:54:49.522Z",
+          "__v": 0
+        }
+      }
+    },
+    {
+      "id": "factor.list",
+      "description": "Authenticated users can list active emission factors",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "factor.list.contains",
+      "description": "Active factor list includes the runtime factor",
+      "passed": true,
+      "details": {
+        "count": 1
+      }
+    },
+    {
+      "id": "record.rbac",
+      "description": "Unauthenticated users cannot add sustainability records",
+      "passed": true,
+      "details": {
+        "status": 401
+      }
+    },
+    {
+      "id": "record.validation",
+      "description": "Records require an active emission factor",
+      "passed": true,
+      "details": {
+        "status": 400,
+        "message": "No active emission factor exists for the supplied key"
+      }
+    },
+    {
+      "id": "record.create.measured",
+      "description": "Farmer can add a measured activity record",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Sustainability record recorded"
+      }
+    },
+    {
+      "id": "record.create.incompatible",
+      "description": "Farmer can add a record whose unit will not match the factor at calculation time",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Sustainability record recorded"
+      }
+    },
+    {
+      "id": "record.list",
+      "description": "Batch manager can list sustainability records with calculation warnings",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "record.list.verification",
+      "description": "Records expose the resolved emission factor snapshot",
+      "passed": true,
+      "details": {
+        "count": 2
+      }
+    },
+    {
+      "id": "assessment.compute",
+      "description": "Farmer can compute a transparent final assessment",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Sustainability assessment version 1 computed (final)"
+      }
+    },
+    {
+      "id": "assessment.math",
+      "description": "Assessment computes 100 kWh x 0.5 = 50 kg CO2e and excludes the incompatible record",
+      "passed": true,
+      "details": {
+        "totals": {
+          "kgCo2e": 50,
+          "tCo2e": 0.05
+        },
+        "coverage": {
+          "recordCount": 2,
+          "accountedRecords": 1,
+          "unaccountedRecords": 1,
+          "percent": 50,
+          "basis": "record-count",
+          "unaccounted": [
+            {
+              "recordId": "6b1af579e59d27fbe3bad291",
+              "category": "energy",
+              "reason": "incompatible units kg -> kWh"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "assessment.boundary",
+      "description": "Assessment exposes methodology version, boundary, and disclaimers",
+      "passed": true,
+      "details": {
+        "methodologyVersion": "1.0.0",
+        "boundary": {
+          "label": "Record-based operational estimate (partial cradle-to-gate)",
+          "description": "Totals are calculated only from sustainability records attached to this batch. They are not a complete life-cycle assessment.",
+          "excluded": [
+            "Land-use change and soil carbon dynamics",
+            "On-farm production emissions that were not recorded",
+            "Full life-cycle stages without submitted records",
+            "Water scarcity or local water-stress weighting",
+            "Social, biodiversity, and economic impacts",
+            "Independent third-party certification"
+          ]
+        }
+      }
+    },
+    {
+      "id": "assessment.blockchain.honest",
+      "description": "Assessment is marked off-chain and does not claim environmental verification",
+      "passed": true,
+      "details": {
+        "blockchain": {
+          "anchored": false,
+          "status": "not-anchored",
+          "message": "This sustainability assessment is stored off-chain only until its digest is explicitly anchored by an authorized issuer. Anchoring is optional.",
+          "note": "Related supply-chain transaction hashes are listed for transparency only. They record supply-chain events, not independent verification of the environmental claim.",
+          "relatedBatchTxHashes": [
+            "0x7595e6966602461c80d39f1e56456b51c2e86e758f05f11341bcbb579d05f5df"
+          ],
+          "evidenceId": "",
+          "txHash": "",
+          "chainId": "",
+          "contractAddress": "",
+          "digest": "",
+          "digestAlgorithm": "",
+          "canonicalizationVersion": null,
+          "evidenceVersion": null,
+          "issuer": "",
+          "verificationState": ""
+        }
+      }
+    },
+    {
+      "id": "assessment.hash",
+      "description": "Assessment stores a deterministic SHA-256 hash",
+      "passed": true,
+      "details": {
+        "assessmentHash": "f7e9ca1d94730d04368227e1f3feb1ead183c574af85e75afcb2a6eac2f0b742"
+      }
+    },
+    {
+      "id": "assessment.latest",
+      "description": "Batch manager can read the latest assessment version",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "assessment.latest.version",
+      "description": "Latest assessment is version 1 and final",
+      "passed": true,
+      "details": {
+        "latest": 1
+      }
+    },
+    {
+      "id": "public.summary",
+      "description": "Public eco-summary is readable without authentication",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "public.available",
+      "description": "Public summary exposes the finalized total and coverage",
+      "passed": true,
+      "details": {
+        "totals": {
+          "kgCo2e": 50,
+          "tCo2e": 0.05,
+          "unit": "kg CO2e"
+        },
+        "coverage": {
+          "recordCount": 2,
+          "accountedRecords": 1,
+          "unaccountedRecords": 1,
+          "percent": 50,
+          "basis": "record-count"
+        }
+      }
+    },
+    {
+      "id": "public.privacy",
+      "description": "Public summary never leaks record identifiers or unaccounted reasons",
+      "passed": true,
+      "details": {
+        "coverage": {
+          "recordCount": 2,
+          "accountedRecords": 1,
+          "unaccountedRecords": 1,
+          "percent": 50,
+          "basis": "record-count"
+        }
+      }
+    },
+    {
+      "id": "public.blockchain.caveat",
+      "description": "Public summary states an on-chain record is not independent environmental verification",
+      "passed": true,
+      "details": {
+        "blockchain": {
+          "anchored": false,
+          "status": "not-anchored",
+          "message": "This sustainability assessment is stored off-chain only until its digest is explicitly anchored by an authorized issuer. Anchoring is optional.",
+          "note": "Related supply-chain transaction hashes are listed for transparency only. They record supply-chain events, not independent verification of the environmental claim.",
+          "relatedBatchTxHashes": [
+            "0x7595e6966602461c80d39f1e56456b51c2e86e758f05f11341bcbb579d05f5df"
+          ],
+          "evidenceId": "",
+          "txHash": "",
+          "chainId": "",
+          "contractAddress": "",
+          "digest": "",
+          "digestAlgorithm": "",
+          "canonicalizationVersion": null,
+          "evidenceVersion": null,
+          "issuer": "",
+          "registeredAt": null,
+          "verificationState": "",
+          "verifiedAt": null
+        }
+      }
+    },
+    {
+      "id": "passport.post",
+      "description": "Public passport now includes the finalized eco-summary",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "passport.sustainability.available",
+      "description": "Passport exposes sustainability only after a final assessment exists",
+      "passed": true,
+      "details": {
+        "totals": {
+          "kgCo2e": 50,
+          "tCo2e": 0.05,
+          "unit": "kg CO2e"
+        }
+      }
+    },
+    {
+      "id": "report.csv",
+      "description": "Batch manager can download the assessment as CSV",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "report.csv.content",
+      "description": "CSV report contains totals, coverage, and the assessment hash",
+      "passed": true,
+      "details": {
+        "bytes": 604
+      }
+    },
+    {
+      "id": "report.pdf",
+      "description": "Batch manager can download the assessment as PDF",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "report.pdf.content",
+      "description": "PDF report is a valid PDF document",
+      "passed": true,
+      "details": {
+        "bytes": 2752
+      }
+    },
+    {
+      "id": "analytics.admin",
+      "description": "Administrator can read aggregate sustainability analytics",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "analytics.shape",
+      "description": "Analytics returns only aggregate counts and no user identity",
+      "passed": true,
+      "details": {
+        "factors": {
+          "total": 3,
+          "active": 1
+        },
+        "assessments": {
+          "total": 6,
+          "final": 6,
+          "finalizedInWindow": 6,
+          "latest": [
+            {
+              "batchId": "P8-mxhx2c6upwye-52y2",
+              "version": 1,
+              "totalKgCo2e": 50,
+              "coveragePercent": 50,
+              "dataQualityScore": 100,
+              "computedAt": "2026-12-10T18:54:49.649Z"
+            },
+            {
+              "batchId": "P8-mxhqe15h8hg6-o73t",
+              "version": 4,
+              "totalKgCo2e": 0,
+              "coveragePercent": 0,
+              "dataQualityScore": 0,
+              "computedAt": "2026-12-10T18:54:29.151Z"
+            },
+            {
+              "batchId": "P8-mxhqe15h8hg6-o73t",
+              "version": 3,
+              "totalKgCo2e": 0,
+              "coveragePercent": 0,
+              "dataQualityScore": 0,
+              "computedAt": "2026-12-10T18:19:21.252Z"
+            },
+            {
+              "batchId": "P8-mxhqe15h8hg6-o73t",
+              "version": 2,
+              "totalKgCo2e": 0,
+              "coveragePercent": 0,
+              "dataQualityScore": 0,
+              "computedAt": "2026-12-10T18:16:16.318Z"
+            },
+            {
+              "batchId": "P8-mxhqe15h8hg6-o73t",
+              "version": 1,
+              "totalKgCo2e": 50,
+              "coveragePercent": 50,
+              "dataQualityScore": 100,
+              "computedAt": "2026-12-10T15:47:58.072Z"
+            },
+            {
+              "batchId": "P8-mxhqcgiauzyv-l0tg",
+              "version": 1,
+              "totalKgCo2e": 50,
+              "coveragePercent": 50,
+              "dataQualityScore": 100,
+              "computedAt": "2026-12-10T15:46:44.861Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "analytics.rbac",
+      "description": "Non-admin cannot read admin sustainability analytics",
+      "passed": true,
+      "details": {
+        "status": 403
+      }
+    },
+    {
+      "id": "factor.retire",
+      "description": "Administrator can retire an emission factor",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Emission factor retired"
+      }
+    },
+    {
+      "id": "factor.retired",
+      "description": "Retired factor is marked retired",
+      "passed": true,
+      "details": {
+        "status": "retired"
+      }
+    },
+    {
+      "id": "factor.retired.excluded",
+      "description": "Retired factor is excluded from the active factor list",
+      "passed": true,
+      "details": {
+        "status": 200
+      }
+    },
+    {
+      "id": "frontend.route",
+      "description": "Frontend app is served for the sustainability workspace",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "bytes": 626
+      }
+    },
+    {
+      "id": "frontend.bundle",
+      "description": "Frontend development bundle contains the sustainability workspace and eco-summary",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "bytes": 7934819
+      }
+    }
+  ],
+  "summary": {
+    "total": 45,
+    "passed": 45,
+    "failed": 0,
+    "status": "PASSED"
+  },
+  "fatalError": null
+}

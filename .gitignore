@@ -4,28 +4,71 @@ package-lock.json
 
 # Environment Variables - CREDENTIALS!
 .env
-.env.local
-.env.development
-.env.production
+.env.*
+!.env.example
+!**/.env.example
 backend/.env
+backend/.env.*
 blockchain/.env
+blockchain/.env.*
 frontend/.env
+frontend/.env.*
+
+# Secrets / keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*private-key*
+*mnemonic*
+*secret*.*
+!backend/**/secret*.js
+!frontend/**/secret*.js
 
 # Build & Cache
 blockchain/cache/
 blockchain/artifacts/
 frontend/build/
 frontend/dist/
+coverage/
+.tmp/
+temp/
+*.tmp
 
-# Deployment Files
+# Deployment / runtime state
 deployment.json
 backend/deployment.json
 blockchain/deployment.json
+blockchain/hardhat_node_data/
+blockchain/.openzeppelin/
+*.chainstate
+*.lock.db
 
 # Logs & Uploads
 *.log
 backend/logs/
 backend/uploads/
+backend/.data/
+
+# Local backups / DB / sensitive exports (may contain credentials, hashes, evidence)
+backups/
+*.bak
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+*.mongodb
+data/
+mongo-data/
+mongodata/
+
+# Kubo / IPFS (binaries, repository data, private node keys, exports)
+tools/kubo/
+.ipfs/
+.ipfs-*/
+*.car
+*.ipfs-repo
 
 # OS Files
 .DS_Store

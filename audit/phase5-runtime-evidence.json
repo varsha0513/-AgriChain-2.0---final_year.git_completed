@@ -1,0 +1,1590 @@
+{
+  "title": "AgriChain Phase 5 runtime verification",
+  "generatedAt": "2026-12-10T18:55:23.369Z",
+  "startedAt": "2026-12-10T18:55:17.207Z",
+  "durationMs": 6162,
+  "runTag": "mxhx2y8niegj",
+  "environment": {
+    "root": "C:\\Users\\varsh\\Downloads\\AgriChain A Blockchain-Enabled Agricultural",
+    "rpcUrl": "http://127.0.0.1:8545",
+    "apiBase": "http://127.0.0.1:5000/api",
+    "mongoUri": "mongodb://127.0.0.1:27017/supply-chain",
+    "chainId": "31337"
+  },
+  "workflow": {
+    "transactions": {
+      "assignRole.Farmer": "0x77f2aeca3b5a2a8e0952b4b3bf0325c218bc91acd1189195eac0744a6a08d4a7",
+      "assignRole.Distributor": "0x90fd9033b85408294a40230f0d0c8d59cdeda824cb1e8a98b752923466bc9e51",
+      "batchCreate": "0x426d777a147cb36fceefd950f24e2929c405289e04ecfcd7bd1784991238dd79",
+      "saleCreate": "0x97681207f8e8842cfc0d64be53d05c087f7db1f9220a7bcac44a2603ba06a7dd",
+      "saleLock": "0xab82fe6d1975ab67cecbdb15ac0de642edda216dc3de837c103fda5ad0bb1b83",
+      "batchTransfer": "0xb74a5b70038f60893d2c6f03684ecd6b105fd6c8807e97ce488deda97130f036",
+      "saleRelease": "0xc2dd6d79602013abaa2f7f11eca817459f1ea30346805d0a8a29018e4e1eeae1",
+      "loanCreate": "0x133cec2524bb75574c9989a7634d86d57b6348ed688e57cdacaff0d7321e3ed6",
+      "loanAccept": "0x1dd3133d900bab515a70bbf9ec60ec205b75ad9fa198844fb0a55998f482bc9b",
+      "loanFund": "0xaa9ca1ed8f4273dcb6785fd166a5ab1043149dc98a2e84903617064448cb1316",
+      "repaymentPartial": "0x9f0b9a9d726ab5931cfbe5c0fdd2b2a3d3905947114238c19a8b403047b27ef7",
+      "repaymentEarlyPayoff": "0xce0522f4bdcbd91b6b7074ac5355fef1cb51e044072124990d5661af5aebd9b7"
+    },
+    "deployments": {
+      "supplyChain": {
+        "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+        "network": "localhost",
+        "chainId": "31337",
+        "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "timestamp": "2026-12-10T15:45:36.530Z",
+        "blockNumber": 1
+      },
+      "marketplaceEscrow": {
+        "address": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+        "network": "localhost",
+        "chainId": "31337",
+        "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "timestamp": "2026-12-10T15:45:38.803Z"
+      },
+      "cropSaleSettlement": {
+        "address": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+        "supplyChainAddress": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+        "microloanAddress": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+        "contract": "CropSaleSettlement",
+        "phase": "Phase 6",
+        "network": "localhost",
+        "chainId": "31337",
+        "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "timestamp": "2026-12-10T15:45:41.158Z",
+        "blockNumber": 8,
+        "transactionHash": "0xaf5ea63cfcae9b312b6daf44a60a4a2332f516d4b5c8869c6afc95183e68f13d",
+        "previousAddress": "0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f"
+      },
+      "microloan": {
+        "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+        "contract": "Microloan",
+        "phase": "Phase 6",
+        "network": "localhost",
+        "chainId": "31337",
+        "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+        "timestamp": "2026-12-10T15:45:41.158Z",
+        "blockNumber": 7,
+        "transactionHash": "0xf143a8c6e468a93abc1f677eaa7fdee8ca4f4b7eb75ec33bc9dd3c6af3f76364",
+        "authorizedSettlement": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+        "testLedger": true,
+        "amountUnit": "paise represented in wei",
+        "previousAddress": "0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44"
+      }
+    },
+    "actors": {
+      "admin": {
+        "id": "6b1639dd037affebcb4db32e",
+        "email": "phase5.admin@agrichain.local",
+        "wallet": "0xa0ee7a142d267c1f36714e4a8f75612f20a79720"
+      },
+      "financierA": {
+        "id": "6b1af596e59d27fbe3bad48d",
+        "wallet": "0x462af1542347a9024594dce85ab26d927b8d9cc7",
+        "organization": "Phase Five Capital A"
+      },
+      "financierB": {
+        "id": "6b1af596e59d27fbe3bad494",
+        "wallet": "0x7dcd9e7cffda7aac29a07953e55a65fc16451a64",
+        "organization": "Phase Five Capital B"
+      },
+      "farmer": {
+        "id": "6b1af596e59d27fbe3bad49b",
+        "wallet": "0xd5a75503d109cc6e3896b65b9854bba48933830a",
+        "email": "p5.farmer.mxhx2y8niegj@agrichain.local"
+      },
+      "distributor": {
+        "id": "6b1af596e59d27fbe3bad49e",
+        "wallet": "0xa6bc1ada392bf08f31e949ebb21de47112f81543",
+        "email": "p5.distributor.mxhx2y8niegj@agrichain.local"
+      }
+    },
+    "batch": {
+      "batchId": "P5-mxhx2y8niegj-B1",
+      "ipfsHash": "QmcUB8m1X644YSQrEESDSXzo1RsJPqD6yrrRZw8xiJcg1N",
+      "grossAmountPaise": 10000000,
+      "saleId": "P5-mxhx2y8niegj-S1",
+      "saleAmountWei": "10000000000000000"
+    },
+    "application": {
+      "id": "6b1af598e59d27fbe3bad569",
+      "applicationId": "LNA-20261210-1C3651",
+      "requestedAmountPaise": 5000000,
+      "healthScore": 38
+    },
+    "loan": {
+      "id": "6b1af599e59d27fbe3bad5a7",
+      "loanId": "LN-20261210-647586",
+      "principalPaise": 5000000,
+      "totalInterestPaise": 175000,
+      "totalRepaymentPaise": 5175000,
+      "termsHash": "0f9688ad5820cc61ddf2c1ddf8902b5e256f2bc248f5192e895f9d191ff7d497"
+    },
+    "chainFinal": {
+      "cropSaleStatus": 4,
+      "microloanStatus": 5,
+      "farmerBalanceDeltaWei": "5000000",
+      "totalRepaidPaise": "5175000"
+    }
+  },
+  "checks": [
+    {
+      "id": "backend.health",
+      "description": "Backend health endpoint is available",
+      "passed": true,
+      "details": {
+        "apiBase": "http://127.0.0.1:5000/api"
+      }
+    },
+    {
+      "id": "chain.network",
+      "description": "Local chain is reachable with the expected chain ID",
+      "passed": true,
+      "details": {
+        "rpcUrl": "http://127.0.0.1:8545",
+        "chainId": "31337"
+      }
+    },
+    {
+      "id": "contracts.bytecode",
+      "description": "All four deployed contracts have bytecode on the local chain",
+      "passed": true,
+      "details": [
+        "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+        "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+        "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+        "0x0165878A594ca255338adfa4d48449f69242Eb8F"
+      ]
+    },
+    {
+      "id": "contracts.owner",
+      "description": "SupplyChain, CropSaleSettlement, and Microloan are owned by the local deployer",
+      "passed": true,
+      "details": {
+        "owners": [
+          "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+        ],
+        "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+      }
+    },
+    {
+      "id": "contracts.links",
+      "description": "CropSaleSettlement is linked to the deployed SupplyChain contract",
+      "passed": true,
+      "details": {
+        "settlementSupply": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+        "supplyChain": "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+      }
+    },
+    {
+      "id": "admin.login",
+      "description": "Runtime administrator can authenticate",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Login successful"
+      }
+    },
+    {
+      "id": "finance.register.financier",
+      "description": "Register financier Phase Five Capital A",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Financier registered successfully and pending verification"
+      }
+    },
+    {
+      "id": "finance.register.financier",
+      "description": "Register financier Phase Five Capital B",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Financier registered successfully and pending verification"
+      }
+    },
+    {
+      "id": "auth.register.farmer",
+      "description": "Register runtime farmer account",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "User registered successfully"
+      }
+    },
+    {
+      "id": "auth.register.distributor",
+      "description": "Register runtime distributor account",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "User registered successfully"
+      }
+    },
+    {
+      "id": "financier.unverified.list",
+      "description": "Pending financier cannot access the farmer marketplace",
+      "passed": true,
+      "details": {
+        "status": 403,
+        "message": "Your financier account is pending administrator verification"
+      }
+    },
+    {
+      "id": "consent.unverified.financier",
+      "description": "Farmer cannot grant financial consent to an unverified financier",
+      "passed": true,
+      "details": {
+        "status": 400,
+        "message": "Consent can only be granted to a verified financier"
+      }
+    },
+    {
+      "id": "admin.pending.financiers",
+      "description": "Administrator sees both financiers awaiting verification",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "admin.pending.contains",
+      "description": "Both runtime financiers are present in the pending queue",
+      "passed": true,
+      "details": {
+        "pendingIds": [
+          "6b1af596e59d27fbe3bad494",
+          "6b1af596e59d27fbe3bad48d",
+          "6b163be3609933ea7dbaffa2",
+          "6b163be3609933ea7dbaff9b",
+          "6b16353c88148407f9964dfe"
+        ]
+      }
+    },
+    {
+      "id": "admin.verify.Phase Five Capital A",
+      "description": "Administrator verifies Phase Five Capital A",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Financier verified"
+      }
+    },
+    {
+      "id": "admin.verify.status.Phase Five Capital A",
+      "description": "Financier verification status is persisted",
+      "passed": true,
+      "details": {
+        "id": "6b1af596e59d27fbe3bad48d",
+        "verificationStatus": "Verified"
+      }
+    },
+    {
+      "id": "admin.verify.Phase Five Capital B",
+      "description": "Administrator verifies Phase Five Capital B",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Financier verified"
+      }
+    },
+    {
+      "id": "admin.verify.status.Phase Five Capital B",
+      "description": "Financier verification status is persisted",
+      "passed": true,
+      "details": {
+        "id": "6b1af596e59d27fbe3bad494",
+        "verificationStatus": "Verified"
+      }
+    },
+    {
+      "id": "farmer.profile.update",
+      "description": "Farmer can submit a complete farm profile",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Profile updated successfully"
+      }
+    },
+    {
+      "id": "farmer.profile.completion",
+      "description": "Farmer profile reaches full completion without falsely marking identity verified",
+      "passed": true,
+      "details": {
+        "completionPercentage": 100,
+        "licenseStatus": "Pending"
+      }
+    },
+    {
+      "id": "chain.roles",
+      "description": "Runtime farmer and distributor have the required on-chain roles",
+      "passed": true,
+      "details": {
+        "farmerRole": 1,
+        "distributorRole": 2
+      }
+    },
+    {
+      "id": "farmer.verified.financiers",
+      "description": "Farmer can list verified financiers",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "farmer.verified.financiers.contains",
+      "description": "Both runtime financiers appear in the verified list",
+      "passed": true,
+      "details": {
+        "verifiedIds": [
+          "6b163c99609933ea7dbaffb7",
+          "6b163cc5609933ea7dbb000a",
+          "6b163d26609933ea7dbb00b4",
+          "6b163d40609933ea7dbb0194",
+          "6b163d75609933ea7dbb02d3",
+          "6b163f94538c238d3aff06c4",
+          "6b1784bfc55e938fc80fdd7b",
+          "6b179986d726236168c8de08",
+          "6b17af4e625d00a374991d62",
+          "6b1ac9cf3e02f1c7eb79e92c",
+          "6b1af596e59d27fbe3bad48d",
+          "6b163c99609933ea7dbaffbe",
+          "6b163cc5609933ea7dbb0011",
+          "6b163d26609933ea7dbb00bb",
+          "6b163d40609933ea7dbb019b",
+          "6b163d75609933ea7dbb02da",
+          "6b163f95538c238d3aff06cb",
+          "6b1784bfc55e938fc80fdd82",
+          "6b179986d726236168c8de0f",
+          "6b17af4e625d00a374991d69",
+          "6b1ac9cf3e02f1c7eb79e933",
+          "6b1af596e59d27fbe3bad494",
+          "6b179a77d726236168c8e03d",
+          "6b179ac3d726236168c8e144",
+          "6b17af40625d00a374991c5a",
+          "6b1ac9c13e02f1c7eb79e824",
+          "6b1af58fe59d27fbe3bad385",
+          "6b16358e88148407f9964e13"
+        ]
+      }
+    },
+    {
+      "id": "consent.grant.Phase Five Capital A",
+      "description": "Farmer grants all consent scopes to Phase Five Capital A",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ]
+      }
+    },
+    {
+      "id": "consent.grant.Phase Five Capital B",
+      "description": "Farmer grants all consent scopes to Phase Five Capital B",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ]
+      }
+    },
+    {
+      "id": "consent.list",
+      "description": "Both active consents are visible to the farmer",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "consent.count",
+      "description": "Two active consent records exist",
+      "passed": true,
+      "details": {
+        "count": 2
+      }
+    },
+    {
+      "id": "financier.list.farmers",
+      "description": "Verified financier can list consented farmers",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "financier.list.farmers.contains",
+      "description": "Runtime farmer appears in the financier marketplace",
+      "passed": true,
+      "details": {
+        "id": "6b1af596e59d27fbe3bad49b",
+        "name": "Phase Five Farmer",
+        "walletAddress": "0xd5a75503d109cc6e3896b65b9854bba48933830a",
+        "farm": {
+          "city": "",
+          "state": "",
+          "cropType": "Wheat",
+          "landArea": "4.5 acres",
+          "verificationStatus": "Pending"
+        },
+        "health": null,
+        "activeLoans": 0,
+        "consent": {
+          "grantedAt": "2026-12-10T18:55:19.291Z",
+          "scopes": [
+            "FinancialProfile",
+            "HealthScore",
+            "Applications",
+            "LoanServicing"
+          ]
+        }
+      }
+    },
+    {
+      "id": "farmer.profile.shared",
+      "description": "Financier can view the consented farmer profile with masked contact details",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "farmer.profile.masking",
+      "description": "Contact phone and email are masked in the financier view",
+      "passed": true,
+      "details": {
+        "phone": "*********2222",
+        "email": "p5********************@agrichain.local"
+      }
+    },
+    {
+      "id": "calculator.flat",
+      "description": "Loan calculator computes flat interest correctly",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "calculator.flat.value",
+      "description": "Flat interest quote equals the expected 600000 paise",
+      "passed": true,
+      "details": {
+        "principalPaise": 5000000,
+        "annualInterestRateBps": 1200,
+        "durationMonths": 12,
+        "repaymentFrequency": "Monthly",
+        "interestMethod": "Flat",
+        "periods": 12,
+        "periodsPerYear": 12,
+        "periodicRateBps": 100,
+        "totalInterestPaise": 600000,
+        "totalRepaymentPaise": 5600000,
+        "averageInstallmentPaise": 466667
+      }
+    },
+    {
+      "id": "calculator.reducing",
+      "description": "Loan calculator computes reducing-balance interest correctly",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "calculator.reducing.value",
+      "description": "Reducing-balance quote equals the expected 325000 paise",
+      "passed": true,
+      "details": {
+        "principalPaise": 5000000,
+        "annualInterestRateBps": 1200,
+        "durationMonths": 12,
+        "repaymentFrequency": "Monthly",
+        "interestMethod": "ReducingBalance",
+        "periods": 12,
+        "periodsPerYear": 12,
+        "periodicRateBps": 100,
+        "totalInterestPaise": 325000,
+        "totalRepaymentPaise": 5325000,
+        "averageInstallmentPaise": 443750
+      }
+    },
+    {
+      "id": "batch.create",
+      "description": "Farmer creates a new crop batch in the database",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Batch created successfully"
+      }
+    },
+    {
+      "id": "batch.chain.created",
+      "description": "Batch is registered on-chain and owned by the farmer",
+      "passed": true,
+      "details": {
+        "status": 1,
+        "currentOwner": "0xd5a75503d109cc6e3896B65B9854Bba48933830A"
+      }
+    },
+    {
+      "id": "cropSale.create",
+      "description": "Farmer records a crop sale settlement for the on-chain sale",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Crop sale settlement created"
+      }
+    },
+    {
+      "id": "cropSale.create.recorded",
+      "description": "Crop sale settlement is stored with real chain evidence",
+      "passed": true,
+      "details": {
+        "status": "Created",
+        "createTxHash": "0x97681207f8e8842cfc0d64be53d05c087f7db1f9220a7bcac44a2603ba06a7dd"
+      }
+    },
+    {
+      "id": "cropSale.lock",
+      "description": "Buyer locks payment in the crop sale settlement contract",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Crop sale payment locked"
+      }
+    },
+    {
+      "id": "cropSale.lock.recorded",
+      "description": "Crop sale status moves to Locked",
+      "passed": true,
+      "details": {
+        "status": "Locked"
+      }
+    },
+    {
+      "id": "batch.transfer.consistency",
+      "description": "On-chain and database batch ownership match after delivery transfer",
+      "passed": true,
+      "details": {
+        "chainStatus": 2,
+        "chainOwner": "0xA6Bc1ADa392Bf08f31E949eBB21de47112F81543",
+        "dbOwner": "6b1af596e59d27fbe3bad49e"
+      }
+    },
+    {
+      "id": "cropSale.release",
+      "description": "Buyer releases escrowed payment to the farmer",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Crop sale payment released to the seller"
+      }
+    },
+    {
+      "id": "cropSale.release.recorded",
+      "description": "Crop sale status moves to Released with a release transaction",
+      "passed": true,
+      "details": {
+        "status": "Released",
+        "releaseTxHash": "0xc2dd6d79602013abaa2f7f11eca817459f1ea30346805d0a8a29018e4e1eeae1"
+      }
+    },
+    {
+      "id": "cropSale.chain.consistency",
+      "description": "On-chain crop sale is Released with the expected amount and buyer",
+      "passed": true,
+      "details": {
+        "status": 4,
+        "amountWei": "10000000000000000",
+        "buyer": "0xA6Bc1ADa392Bf08f31E949eBB21de47112F81543"
+      }
+    },
+    {
+      "id": "expense.create.InputPurchase",
+      "description": "Farmer records InputPurchase expense",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ]
+      }
+    },
+    {
+      "id": "expense.create.Operational",
+      "description": "Farmer records Operational expense",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ]
+      }
+    },
+    {
+      "id": "finance.profile",
+      "description": "Farmer financial profile recomputes with verified revenue and expenses",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "finance.profile.revenue",
+      "description": "Verified revenue equals the released crop sale value",
+      "passed": true,
+      "details": {
+        "expected": 10000000,
+        "actual": 10000000
+      }
+    },
+    {
+      "id": "finance.profile.margin",
+      "description": "Expense totals and profit margin are computed correctly",
+      "passed": true,
+      "details": {
+        "period": {
+          "start": "2026-01-01T00:00:00.000Z",
+          "end": "2027-01-01T00:00:00.000Z",
+          "months": 12
+        },
+        "currency": "INR_TEST_LEDGER",
+        "verifiedRevenuePaise": 10000000,
+        "previousPeriodRevenuePaise": 0,
+        "annualRevenueGrowthPct": null,
+        "inputExpensePaise": 2000000,
+        "operationalExpensePaise": 1000000,
+        "totalExpensePaise": 3000000,
+        "netIncomePaise": 7000000,
+        "profitMarginPct": 70,
+        "netCashFlowPaise": 7000000,
+        "monthlyIncomePaise": 833333,
+        "monthlyExpensesPaise": 250000,
+        "monthlyDebtPaise": 0,
+        "debtToIncomePct": 0,
+        "totalOutstandingPaise": 0,
+        "hasExpenseData": true,
+        "expenseSource": "SelfReported"
+      }
+    },
+    {
+      "id": "finance.profile.health",
+      "description": "Health score is computed with weighted factors and a confidence value",
+      "passed": true,
+      "details": {
+        "score": 38,
+        "band": "NeedsReview",
+        "confidence": "Medium"
+      }
+    },
+    {
+      "id": "finance.health.score",
+      "description": "Farmer current health-score snapshot is retrievable",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "finance.health.score.value",
+      "description": "Current health score is stored and within the valid range",
+      "passed": true,
+      "details": {
+        "score": 38,
+        "band": "NeedsReview"
+      }
+    },
+    {
+      "id": "finance.health.consent",
+      "description": "Verified financier can retrieve the consented health score",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "finance.health.consent.value",
+      "description": "Financier health-score view matches the farmer score",
+      "passed": true,
+      "details": {
+        "farmer": 38,
+        "financier": 38
+      }
+    },
+    {
+      "id": "loan.application.create",
+      "description": "Farmer submits a loan application with a health-score snapshot",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ]
+      }
+    },
+    {
+      "id": "loan.application.health",
+      "description": "Loan application stores the health score snapshot",
+      "passed": true,
+      "details": {
+        "snapshot": "6b1af598e59d27fbe3bad559",
+        "score": 38,
+        "band": "NeedsReview",
+        "computedAt": "2026-12-10T18:55:20.830Z"
+      }
+    },
+    {
+      "id": "loan.application.visible.Phase Five Capital A",
+      "description": "Phase Five Capital A sees the consented application",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "loan.application.visible.contains.Phase Five Capital A",
+      "description": "Application appears in the financier request list",
+      "passed": true,
+      "details": {
+        "count": 1
+      }
+    },
+    {
+      "id": "loan.application.visible.Phase Five Capital B",
+      "description": "Phase Five Capital B sees the consented application",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "loan.application.visible.contains.Phase Five Capital B",
+      "description": "Application appears in the financier request list",
+      "passed": true,
+      "details": {
+        "count": 1
+      }
+    },
+    {
+      "id": "loan.offer.a",
+      "description": "Financier A submits a 15% reducing-balance offer",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ]
+      }
+    },
+    {
+      "id": "loan.offer.duplicate",
+      "description": "Financier cannot create a second pending offer for the same application",
+      "passed": true,
+      "details": {
+        "status": 409,
+        "message": "You already have a pending offer for this application"
+      }
+    },
+    {
+      "id": "loan.offer.b",
+      "description": "Financier B submits a lower-cost 12% reducing-balance offer",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ]
+      }
+    },
+    {
+      "id": "loan.offers.compare",
+      "description": "Two offers are available and the lower-total-repayment offer is selected",
+      "passed": true,
+      "details": {
+        "offerATotal": 5218750,
+        "offerBTotal": 5175000
+      }
+    },
+    {
+      "id": "loan.offers.list",
+      "description": "Farmer can list both competing offers for comparison",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "loan.offers.count",
+      "description": "Both pending offers are returned to the farmer",
+      "passed": true,
+      "details": {
+        "count": 2
+      }
+    },
+    {
+      "id": "loan.offer.accept",
+      "description": "Farmer accepts the lower-cost offer",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "loan.created.terms",
+      "description": "Accepted offer creates an AwaitingOnChain loan with a terms hash",
+      "passed": true,
+      "details": {
+        "status": "AwaitingOnChain",
+        "termsHash": "0f9688ad5820cc61ddf2c1ddf8902b5e256f2bc248f5192e895f9d191ff7d497"
+      }
+    },
+    {
+      "id": "loan.offers.afterAccept",
+      "description": "Offer statuses update after acceptance",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "loan.offers.statuses",
+      "description": "Accepted offer and competing offer have the expected statuses",
+      "passed": true,
+      "details": {
+        "accepted": "Accepted",
+        "competing": "Withdrawn"
+      }
+    },
+    {
+      "id": "microloan.create",
+      "description": "Financier creates the loan on-chain through the backend relayer",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "microloan.create.recorded",
+      "description": "Loan moves to OfferedOnChain with a verified creation transaction",
+      "passed": true,
+      "details": {
+        "status": "OfferedOnChain",
+        "createTxHash": "0x133cec2524bb75574c9989a7634d86d57b6348ed688e57cdacaff0d7321e3ed6"
+      }
+    },
+    {
+      "id": "microloan.configured",
+      "description": "Backend Microloan configuration resolves to the deployed contract",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "microloan.configured.value",
+      "description": "Microloan contract address and chain ID match the deployment",
+      "passed": true,
+      "details": {
+        "configured": true,
+        "contractAddress": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+        "chainId": "31337"
+      }
+    },
+    {
+      "id": "microloan.accept",
+      "description": "Farmer signs and records on-chain loan acceptance",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "microloan.accept.recorded",
+      "description": "Loan moves to AcceptedOnChain",
+      "passed": true,
+      "details": {
+        "status": "AcceptedOnChain"
+      }
+    },
+    {
+      "id": "microloan.accept.duplicate",
+      "description": "Replaying the acceptance transaction is rejected",
+      "passed": true,
+      "details": {
+        "status": 400,
+        "message": "This loan is not awaiting on-chain acceptance"
+      }
+    },
+    {
+      "id": "loan.access.financierA",
+      "description": "A non-participating financier cannot read the loan",
+      "passed": true,
+      "details": {
+        "status": 403,
+        "message": "You do not have access to this loan"
+      }
+    },
+    {
+      "id": "admin.loan.read",
+      "description": "Administrator can read the loan for oversight",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "microloan.fund",
+      "description": "Financier funds the loan from their connected wallet",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "microloan.fund.recorded",
+      "description": "Loan moves to Funded with the exact principal escrowed",
+      "passed": true,
+      "details": {
+        "status": "Funded"
+      }
+    },
+    {
+      "id": "microloan.fund.duplicate",
+      "description": "Replaying the funding transaction is rejected",
+      "passed": true,
+      "details": {
+        "status": 400,
+        "message": "The farmer must accept the on-chain loan before funding"
+      }
+    },
+    {
+      "id": "microloan.disburse",
+      "description": "Financier disburses the loan through the authorised relayer",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "microloan.disburse.balance",
+      "description": "Farmer wallet receives the exact principal on disbursement",
+      "passed": true,
+      "details": {
+        "before": "10009215472862937590",
+        "after": "10009215472867937590",
+        "principal": "5000000"
+      }
+    },
+    {
+      "id": "microloan.disburse.recorded",
+      "description": "Loan moves to Active after disbursement",
+      "passed": true,
+      "details": {
+        "status": "Active"
+      }
+    },
+    {
+      "id": "loan.schedule.count",
+      "description": "Repayment schedule contains the expected number of installments",
+      "passed": true,
+      "details": {
+        "count": 6
+      }
+    },
+    {
+      "id": "loan.schedule.total",
+      "description": "Installment totals equal the loan total repayment",
+      "passed": true,
+      "details": {
+        "scheduleTotal": 5175000,
+        "totalRepaymentPaise": 5175000
+      }
+    },
+    {
+      "id": "loan.repay.partial",
+      "description": "Farmer makes a partial repayment that is applied to the schedule",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "loan.repay.partial.recorded",
+      "description": "Loan remains Active with the first installment marked Partial",
+      "passed": true,
+      "details": {
+        "status": "Active",
+        "installmentStatus": "Partial",
+        "totalRepaidPaise": 441666
+      }
+    },
+    {
+      "id": "loan.repay.partial.outstanding",
+      "description": "Outstanding balance decreases by the partial repayment amount",
+      "passed": true,
+      "details": {
+        "outstandingAfterPartial": 4733334,
+        "expected": 4733334
+      }
+    },
+    {
+      "id": "loan.repay.earlyPayoff",
+      "description": "Farmer repays the remaining balance early",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "loan.repay.earlyPayoff.recorded",
+      "description": "Loan moves to Completed after early payoff",
+      "passed": true,
+      "details": {
+        "status": "Completed"
+      }
+    },
+    {
+      "id": "loan.installments.completed",
+      "description": "All installments are Paid and total paid equals the full repayment",
+      "passed": true,
+      "details": {
+        "statuses": [
+          "Paid",
+          "Paid",
+          "Paid",
+          "Paid",
+          "Paid",
+          "Paid"
+        ],
+        "paidTotal": 5175000,
+        "totalRepaymentPaise": 5175000
+      }
+    },
+    {
+      "id": "loan.repay.duplicate",
+      "description": "Replaying a completed repayment is rejected",
+      "passed": true,
+      "details": {
+        "status": 400,
+        "message": "Only an active loan can be repaid"
+      }
+    },
+    {
+      "id": "loan.chain.db.consistency",
+      "description": "Database loan status, balances, and totals match the on-chain loan",
+      "passed": true,
+      "details": {
+        "chainStatus": 5,
+        "dbStatus": "Completed",
+        "chainTotalRepaid": "5175000",
+        "dbTotalRepaid": 5175000
+      }
+    },
+    {
+      "id": "loan.transactions.count",
+      "description": "Six verified microloan transactions are recorded in the database",
+      "passed": true,
+      "details": {
+        "actions": [
+          "LoanAccepted",
+          "LoanCreated",
+          "LoanDisbursed",
+          "LoanFunded",
+          "LoanRepayment",
+          "LoanRepayment"
+        ]
+      }
+    },
+    {
+      "id": "loan.transactions.verified",
+      "description": "All microloan transactions are verified, non-mock, and target the contract",
+      "passed": true,
+      "details": {
+        "states": [
+          "Verified",
+          "Verified",
+          "Verified",
+          "Verified",
+          "Verified",
+          "Verified"
+        ],
+        "contracts": [
+          "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+          "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+          "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+          "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+          "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+          "0x0165878A594ca255338adfa4d48449f69242Eb8F"
+        ]
+      }
+    },
+    {
+      "id": "analytics.dashboard",
+      "description": "Financier dashboard reflects the completed loan",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "analytics.dashboard.values",
+      "description": "Financier dashboard reports one completed loan and full repayment",
+      "passed": true,
+      "details": {
+        "completedLoans": 1,
+        "totalRepaidPaise": 5175000
+      }
+    },
+    {
+      "id": "analytics.detail",
+      "description": "Financier analytics endpoint returns portfolio breakdowns",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "analytics.detail.values",
+      "description": "Analytics includes repayment series and completion metrics",
+      "passed": true,
+      "details": {
+        "completionRatePct": 100
+      }
+    },
+    {
+      "id": "analytics.farmerDashboard",
+      "description": "Farmer dashboard reflects the completed loan",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "analytics.farmerDashboard.values",
+      "description": "Farmer dashboard shows completed loan and no upcoming installments",
+      "passed": true,
+      "details": {
+        "loans": [
+          "Completed"
+        ],
+        "upcoming": 0
+      }
+    },
+    {
+      "id": "repayments.list",
+      "description": "Repayment history shows all installments as paid",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "repayments.list.paid",
+      "description": "All runtime installments appear paid with repayment transaction evidence",
+      "passed": true,
+      "details": {
+        "count": 6
+      }
+    },
+    {
+      "id": "repayments.calendar",
+      "description": "Repayment calendar endpoint responds for the farmer",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "repayments.calendar.completed",
+      "description": "No upcoming installments remain after early payoff",
+      "passed": true,
+      "details": {
+        "count": 1
+      }
+    },
+    {
+      "id": "transactions.list",
+      "description": "Farmer transaction list includes on-chain loan evidence",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "transactions.list.count",
+      "description": "All six verified loan transactions are exposed through the API",
+      "passed": true,
+      "details": {
+        "count": 6
+      }
+    },
+    {
+      "id": "notifications.list",
+      "description": "Farmer receives finance notifications across the lifecycle",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "notifications.list.count",
+      "description": "Farmer notifications include offers, acceptance, disbursement, and repayment",
+      "passed": true,
+      "details": {
+        "unread": 5,
+        "count": 5
+      }
+    },
+    {
+      "id": "notifications.markRead",
+      "description": "Farmer can mark an individual notification as read",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "notifications.markAll",
+      "description": "Farmer can mark all notifications as read",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Notifications marked as read"
+      }
+    },
+    {
+      "id": "notifications.unread",
+      "description": "Unread notification count reaches zero after read-all",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "notifications.unread.zero",
+      "description": "No unread farmer notifications remain",
+      "passed": true,
+      "details": {
+        "count": 0
+      }
+    },
+    {
+      "id": "notifications.financier",
+      "description": "Financier receives application, acceptance, and repayment notifications",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "notifications.financier.count",
+      "description": "Financier notification list is populated",
+      "passed": true,
+      "details": {
+        "count": 7
+      }
+    },
+    {
+      "id": "reports.portfolio.csv",
+      "description": "Financier can download a portfolio CSV report",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "reports.portfolio.csv.content",
+      "description": "Portfolio CSV has the expected content type and includes the loan",
+      "passed": true,
+      "details": {
+        "contentType": "text/csv; charset=utf-8",
+        "containsLoan": true
+      }
+    },
+    {
+      "id": "reports.repayments.pdf",
+      "description": "Farmer can download a repayment PDF report",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "reports.repayments.pdf.content",
+      "description": "Repayment PDF is a valid PDF document",
+      "passed": true,
+      "details": {
+        "contentType": "application/pdf",
+        "size": 3395
+      }
+    },
+    {
+      "id": "reports.health.csv",
+      "description": "Farmer can download a financial-health CSV report",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "reports.health.csv.content",
+      "description": "Health report CSV includes the runtime farmer",
+      "passed": true,
+      "details": {
+        "contentType": "text/csv; charset=utf-8"
+      }
+    },
+    {
+      "id": "reports.invalid.type",
+      "description": "Unsupported report type is rejected",
+      "passed": true,
+      "details": {
+        "status": 400,
+        "message": "Unsupported report type"
+      }
+    },
+    {
+      "id": "rbac.financier.application",
+      "description": "Financier cannot submit a farmer loan application",
+      "passed": true,
+      "details": {
+        "status": 403,
+        "message": "Role 'Financier' is not authorized to access this route"
+      }
+    },
+    {
+      "id": "rbac.farmer.dashboard",
+      "description": "Farmer cannot access the financier dashboard",
+      "passed": true,
+      "details": {
+        "status": 403,
+        "message": "Role 'Farmer' is not authorized to access this route"
+      }
+    },
+    {
+      "id": "historical.john.login",
+      "description": "Legacy farmer account can authenticate for historical-evidence checks",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Login successful"
+      }
+    },
+    {
+      "id": "historical.revenue.excluded",
+      "description": "Legacy chain sales are excluded from verified revenue after marking",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "historical.revenue.zero",
+      "description": "Legacy farmer verified revenue is zero on the fresh chain",
+      "passed": true,
+      "details": {
+        "verifiedRevenuePaise": 0
+      }
+    },
+    {
+      "id": "historical.marked",
+      "description": "Old-chain transactions and crop sales are marked historical/unverified",
+      "passed": true,
+      "details": {
+        "historicalTransactions": 44,
+        "historicalSales": 16,
+        "newSaleHistoricalState": ""
+      }
+    },
+    {
+      "id": "audit.trail",
+      "description": "Finance audit log captures registration, offer, acceptance, and verification events",
+      "passed": true,
+      "details": {
+        "actions": [
+          "FinancierVerified",
+          "LoanApplicationSubmitted",
+          "LoanOfferAccepted",
+          "LoanOfferCreated"
+        ]
+      }
+    },
+    {
+      "id": "cropSale.db.evidence",
+      "description": "Crop sale record contains verified creation, lock, and release evidence",
+      "passed": true,
+      "details": {
+        "status": "Released",
+        "create": "0x97681207f8e8842cfc0d64be53d05c087f7db1f9220a7bcac44a2603ba06a7dd",
+        "lock": "0xab82fe6d1975ab67cecbdb15ac0de642edda216dc3de837c103fda5ad0bb1b83",
+        "release": "0xc2dd6d79602013abaa2f7f11eca817459f1ea30346805d0a8a29018e4e1eeae1"
+      }
+    }
+  ],
+  "summary": {
+    "total": 133,
+    "passed": 133,
+    "failed": 0,
+    "status": "PASSED"
+  },
+  "fatalError": null
+}

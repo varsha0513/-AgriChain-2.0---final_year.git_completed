@@ -1,5 +1,6 @@
 const blockchainService = require('../services/blockchainService');
 const Batch = require('../models/Batch');
+const { isRealTxHash, buildBatchProvenance } = require('../utils/provenance');
 
 /**
  * Verify a batch on blockchain
@@ -23,10 +24,11 @@ exports.verifyBatch = async (req, res) => {
     const blockchainData = await blockchainService.getBatch(batchId);
     const exists = await blockchainService.verifyBatch(batchId);
 
-    if (!blockchainData && !exists) {
+    if (!blockchainData || !exists) {
       return res.status(200).json({
         success: true,
         verified: false,
+        provenance: buildBatchProvenance(batch, { onChainVerified: false }),
         message: 'Batch not yet recorded on blockchain',
         batch: {
           batchId: batch.batchId,
@@ -49,6 +51,7 @@ exports.verifyBatch = async (req, res) => {
     res.json({
       success: true,
       verified: true,
+      provenance: buildBatchProvenance(batch, { onChainVerified: true }),
       batch: {
         batchId: batch.batchId,
         productName: batch.productName,
@@ -66,10 +69,10 @@ exports.verifyBatch = async (req, res) => {
         ownershipHistory: history,
         qualityRecords: qualityRecords,
         transactionHashes: batch.statusHistory
-          .filter(h => h.blockchainHash)
-          .map(h => ({
+          .filter((h) => isRealTxHash(h.blockchainHash))
+          .map((h) => ({
             status: h.status,
-            transactionHash: h.blockchainHash,
+            transactionHash: h.blockchainHash.trim(),
             timestamp: h.timestamp,
           })),
       },
@@ -91,6 +94,13 @@ exports.verifyBatch = async (req, res) => {
 exports.getTransaction = async (req, res) => {
   try {
     const { txHash } = req.params;
+
+    if (!isRealTxHash(txHash)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid transaction hash. Demo/mock hashes are not on-chain transactions.',
+      });
+    }
 
     const transaction = await blockchainService.getTransaction(txHash);
 
@@ -211,19 +221,30 @@ exports.getAllBatches = async (req, res) => {
       .select('batchId productName status location createdAt statusHistory')
       .sort({ createdAt: -1 });
 
-    const batchesWithVerification = batches.map((batch) => ({
-      batchId: batch.batchId,
-      productName: batch.productName,
-      status: batch.status,
-      location: batch.location,
-      farmer: batch.farmer,
-      createdAt: batch.createdAt,
-      verified: true,
-      transactionCount: batch.statusHistory.filter(h => h.blockchainHash).length,
-      latestTransaction: batch.statusHistory
-        .filter(h => h.blockchainHash)
-        .sort((a, b) => b.timestamp - a.timestamp)[0],
-    }));
+    const batchesWithVerification = await Promise.all(
+      batches.map(async (batch) => {
+        let onChainVerified = false;
+        try {
+          onChainVerified = await blockchainService.verifyBatch(batch.batchId);
+        } catch (error) {
+          onChainVerified = false;
+        }
+        const provenance = buildBatchProvenance(batch, { onChainVerified });
+        const realHashes = batch.statusHistory.filter((h) => isRealTxHash(h.blockchainHash));
+        return {
+          batchId: batch.batchId,
+          productName: batch.productName,
+          status: batch.status,
+          location: batch.location,
+          farmer: batch.farmer,
+          createdAt: batch.createdAt,
+          verified: provenance.confirmed,
+          provenance,
+          transactionCount: realHashes.length,
+          latestTransaction: realHashes.sort((a, b) => b.timestamp - a.timestamp)[0] || null,
+        };
+      })
+    );
 
     res.json({
       success: true,

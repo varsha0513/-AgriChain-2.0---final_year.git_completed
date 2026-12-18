@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import { ethers } from 'ethers';
 import SupplyChainABI from '../contracts/SupplyChain.json';
 

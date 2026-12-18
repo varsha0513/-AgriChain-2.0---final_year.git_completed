@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, Lock, LogIn, Loader2 } from 'lucide-react';
+import { Mail, Lock, LogIn } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Button from '../../components/Button';
+import FarmerDestinationSelector from '../../components/FarmerDestinationSelector';
+import { FARMER_DESTINATION, getPostAuthPath } from '../../utils/authDestination';
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -12,6 +14,7 @@ const Login = () => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [farmerDestination, setFarmerDestination] = useState(FARMER_DESTINATION.STORE);
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -32,7 +35,7 @@ const Login = () => {
     const result = await login(formData.email, formData.password);
 
     if (result.success) {
-      navigate(`/dashboard/${result.user.role.toLowerCase()}`);
+      navigate(getPostAuthPath(result.user.role, farmerDestination));
     } else {
       setError(result.message);
     }
@@ -120,6 +123,11 @@ const Login = () => {
                 />
               </div>
             </div>
+
+            <FarmerDestinationSelector
+              value={farmerDestination}
+              onChange={setFarmerDestination}
+            />
 
             {/* Submit Button */}
             <Button

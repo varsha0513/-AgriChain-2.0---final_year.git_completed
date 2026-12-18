@@ -1,0 +1,16 @@
+{
+  "startedAt": "2026-12-10T18:55:31.540Z",
+  "runTag": "mxhx39as",
+  "rpcUrl": "http://127.0.0.1:8545",
+  "apiBase": "http://127.0.0.1:5000/api",
+  "mongoDatabase": "",
+  "chainId": "",
+  "deployments": {},
+  "actors": {},
+  "actions": {},
+  "checks": [],
+  "completedAt": "2026-12-10T18:55:31.542Z",
+  "passed": false,
+  "error": "PHASE4_ADMIN_PASSWORD is required",
+  "failureDetails": null
+}

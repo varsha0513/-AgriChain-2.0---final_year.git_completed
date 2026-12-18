@@ -70,7 +70,7 @@ const buildUserPayload = (user) => ({
  */
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.find({ isActive: true }).select('-password');
+    const users = await User.find({ isActive: true }).select('-password -farmerProfile.aadhaarNumber -farmerProfile.licenseDocument -farmerProfile.idProofDocument -distributorProfile.licenseDocument -distributorProfile.profilePhoto -sellerProfile.documents');
 
     res.status(200).json({
       success: true,
@@ -102,7 +102,7 @@ exports.getUsersByRole = async (req, res) => {
     const users = await User.find({ 
       role: formattedRole,
       isActive: true 
-    }).select('-password');
+    }).select('-password -farmerProfile.aadhaarNumber -farmerProfile.licenseDocument -farmerProfile.idProofDocument -distributorProfile.licenseDocument -distributorProfile.profilePhoto -sellerProfile.documents');
 
     res.status(200).json({
       success: true,
@@ -130,7 +130,7 @@ exports.getUserByWallet = async (req, res) => {
 
     const user = await User.findOne({ 
       walletAddress: address.toLowerCase() 
-    }).select('-password');
+    }).select('-password -farmerProfile.aadhaarNumber -farmerProfile.licenseDocument -farmerProfile.idProofDocument -distributorProfile.licenseDocument -distributorProfile.profilePhoto -sellerProfile.documents');
 
     if (!user) {
       return res.status(404).json({
@@ -349,3 +349,4 @@ exports.getProfile = async (req, res) => {
     });
   }
 };
+

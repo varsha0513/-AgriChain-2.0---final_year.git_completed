@@ -1,0 +1,184 @@
+{
+  "generatedAt": "2026-12-10T19:10:55.883Z",
+  "apiBase": "http://127.0.0.1:5000/api",
+  "checks": [
+    {
+      "name": "backend health endpoint",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "native IPFS is available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "EvidenceRegistry is reachable",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "English voice search parses deterministically",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "voice search requires confirmation and performs no actions",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Tamil voice search detects Tamil and organic intent",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "admin login for tracking checks",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "tracking cannot start without explicit consent",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "tracking starts after explicit consent",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "validated GPS ping accepted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "invalid coordinates rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "manager can read tracking analytics",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "geofence can be configured without side effects",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "public tracking is privacy-safe",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "GPS ping rejected after tracking stops",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "evidence": {
+    "evidenceRegistry": {
+      "available": true,
+      "contractAddress": "0x09635F643e140090A9A8Dcd712eD6285858ceBef",
+      "chainId": "31337",
+      "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "evidenceCount": 18,
+      "categories": [
+        "crop-quality-certificate",
+        "harvest-documentation",
+        "product-inspection",
+        "shipment-document",
+        "delivery-evidence",
+        "packaging-documentation",
+        "sustainability-assessment",
+        "environmental-report",
+        "other-agricultural-evidence"
+      ],
+      "digestAlgorithms": [
+        {
+          "key": "sha256",
+          "id": 1,
+          "label": "SHA-256"
+        }
+      ],
+      "canonicalizationVersion": 1,
+      "mode": "digest-only",
+      "disclaimer": "On-chain anchoring proves that a specific digest was registered by an authorized issuer. It does not independently verify the truth, safety, or scientific accuracy of the underlying document."
+    },
+    "englishVoice": {
+      "language": "en-US",
+      "transcript": "organic seeds under 500 rupees per kg cheapest",
+      "normalizedTranscript": "organic seeds under 500 rupees per kg cheapest",
+      "filters": {
+        "category": "Seeds",
+        "organic": true,
+        "minPrice": null,
+        "maxPrice": 500,
+        "quantity": null,
+        "unit": "kg",
+        "nearMe": false,
+        "text": "s rupees per"
+      },
+      "sort": "price_asc",
+      "confidence": 1,
+      "requiresConfirmation": true,
+      "actionsPerformed": [],
+      "warnings": [],
+      "matchedKeywords": [
+        "seed",
+        "organic",
+        "under 500",
+        "kg",
+        "cheapest"
+      ],
+      "disclaimer": "Voice input is parsed on the server with deterministic keyword rules. It never places an order, transfers funds, accepts a loan, or signs a transaction. Review the filters before searching."
+    },
+    "tamilVoice": {
+      "language": "ta-IN",
+      "transcript": "இயற்கை விதைகள்",
+      "normalizedTranscript": "இயற்கை விதைகள்",
+      "filters": {
+        "category": "Seeds",
+        "organic": true,
+        "minPrice": null,
+        "maxPrice": null,
+        "quantity": null,
+        "unit": null,
+        "nearMe": false,
+        "text": "கள்"
+      },
+      "sort": "relevance",
+      "confidence": 0.6,
+      "requiresConfirmation": true,
+      "actionsPerformed": [],
+      "warnings": [],
+      "matchedKeywords": [
+        "விதை",
+        "இயற்கை"
+      ],
+      "disclaimer": "Voice input is parsed on the server with deterministic keyword rules. It never places an order, transfers funds, accepts a loan, or signs a transaction. Review the filters before searching."
+    },
+    "trackingBatchId": "P5-mxhx2y8niegj-B1",
+    "publicTracking": {
+      "status": "not-started",
+      "lastPingAt": "2026-12-10T19:10:56.406Z",
+      "distanceKm": 0,
+      "approximateLastPosition": {
+        "latitude": 11.02,
+        "longitude": 76.96
+      },
+      "geofence": null
+    },
+    "trackingAnalytics": {
+      "pingCount": 3,
+      "distanceMeters": 0,
+      "suspiciousPingCount": 0,
+      "lastComputedAt": "2026-12-10T19:10:56.407Z"
+    }
+  },
+  "passed": 15,
+  "total": 15,
+  "status": "PASSED"
+}

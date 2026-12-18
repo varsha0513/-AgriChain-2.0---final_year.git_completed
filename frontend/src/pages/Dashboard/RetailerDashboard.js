@@ -4,27 +4,20 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ethers } from 'ethers';
 import QRCode from 'react-qr-code';
 import {
-  Store,
   Package,
   CheckCircle,
   XCircle,
-  TrendingUp,
   DollarSign,
   Search,
   Filter,
   RefreshCw,
   AlertCircle,
-  Calendar,
-  MapPin,
   Truck,
   ExternalLink,
   Phone,
   Eye,
   Download,
   Route,
-  User,
-  Building2,
-  Clock,
   QrCode,
   CreditCard,
 } from 'lucide-react';

@@ -13,6 +13,20 @@ const authRoutes = require('./routes/authRoutes');
 const batchRoutes = require('./routes/batchRoutes');
 const userRoutes = require('./routes/userRoutes');
 const blockchainRoutes = require('./routes/blockchainRoutes');
+const productRoutes = require('./routes/productRoutes');
+const sellerRoutes = require('./routes/sellerRoutes');
+const orderRoutes = require('./routes/orderRoutes');
+const shipmentRoutes = require('./routes/shipmentRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+const ratingRoutes = require('./routes/ratingRoutes');
+const supplyChainRoutes = require('./routes/supplyChainRoutes');
+const cropSaleSettlementRoutes = require('./routes/cropSaleSettlementRoutes');
+const financeRoutes = require('./routes/financeRoutes');
+const passportRoutes = require('./routes/passportRoutes');
+const sustainabilityRoutes = require('./routes/sustainabilityRoutes');
+const ipfsRoutes = require('./routes/ipfsRoutes');
+const evidenceRoutes = require('./routes/evidenceRoutes');
 
 const app = express();
 
@@ -46,6 +60,20 @@ app.use('/api/auth', authRoutes);
 app.use('/api/batch', batchRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/blockchain', blockchainRoutes);
+app.use('/api/product', productRoutes);
+app.use('/api/seller', sellerRoutes);
+app.use('/api/order', orderRoutes);
+app.use('/api/shipment', shipmentRoutes);
+app.use('/api/payment', paymentRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/rating', ratingRoutes);
+app.use('/api/supply-chain', supplyChainRoutes);
+app.use('/api/crop-sales', cropSaleSettlementRoutes);
+app.use('/api/finance', financeRoutes);
+app.use('/api/passport', passportRoutes);
+app.use('/api/sustainability', sustainabilityRoutes);
+app.use('/api/ipfs', ipfsRoutes);
+app.use('/api/evidence', evidenceRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

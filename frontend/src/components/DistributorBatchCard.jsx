@@ -4,9 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import QRCode from 'react-qr-code';
 import {
   AlertCircle,
-  Calendar,
   CheckCircle2,
-  Clock,
   Download,
   Eye,
   ExternalLink,
@@ -18,12 +16,10 @@ import {
   QrCode,
   ShieldCheck,
   Truck,
-  TrendingUp,
   User,
   Users,
   BadgeCheck,
   CreditCard,
-  Weight,
 } from 'lucide-react';
 import { useBlockchain } from '../context/BlockchainContext';
 import { batchAPI } from '../services/api';
@@ -68,6 +64,16 @@ const DistributorBatchCard = ({
   const [showAssignConfirm, setShowAssignConfirm] = useState(false);
 
   const totalQuantity = Number(batch?.quantity || 0);
+  const provenanceStatus = batch?.provenance?.status;
+  const provenanceBadge = {
+    confirmed: { label: 'On-chain verified', className: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+    pending: { label: 'On-chain pending verification', className: 'bg-amber-100 text-amber-800 border-amber-200' },
+    'legacy-demo': { label: 'Demo record (not on-chain)', className: 'bg-slate-100 text-slate-700 border-slate-200' },
+    'off-chain': { label: 'Off-chain record', className: 'bg-slate-100 text-slate-700 border-slate-200' },
+  }[provenanceStatus] || {
+    label: 'Provenance unavailable',
+    className: 'bg-slate-100 text-slate-700 border-slate-200',
+  };
   const latestGpsPoint = batch?.gpsTracking?.length
     ? batch.gpsTracking[batch.gpsTracking.length - 1]
     : null;
@@ -298,7 +304,7 @@ const DistributorBatchCard = ({
       }
 
       setShowAssignConfirm(false);
-      setVerification({ status: 'verified', message: 'Transporter assigned successfully 🚚' });
+      setVerification({ status: 'verified', message: 'Transporter assigned successfully.' });
     } catch (error) {
       setShowAssignConfirm(false);
       setVerification({ status: 'error', message: error?.message || 'Failed to assign transporter' });
@@ -353,7 +359,7 @@ const DistributorBatchCard = ({
 
       setVerification({
         status: 'verified',
-        message: 'Data Verified from Blockchain ✅',
+        message: 'Batch data matches the deployed contract.',
       });
     } catch (error) {
       setVerification({
@@ -454,8 +460,8 @@ const DistributorBatchCard = ({
           <div className="bg-emerald-50 rounded-lg p-4 border border-emerald-100 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Product Information</p>
-              <span className="inline-flex items-center px-2 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                ✔ Blockchain Verified
+              <span className={`inline-flex items-center px-2 py-1 rounded-full text-[11px] font-bold border ${provenanceBadge.className}`}>
+                {provenanceBadge.label}
               </span>
             </div>
 
@@ -583,9 +589,9 @@ const DistributorBatchCard = ({
           <div className="rounded-lg border border-indigo-200 bg-white p-3">
             <p className="text-xs font-semibold text-indigo-700 mb-2">Payment Timeline</p>
             <div className="space-y-1 text-xs">
-              <p className="font-medium text-gray-800">Farmer Paid {batch?.payments?.farmer?.status === 'Paid' ? '✅' : '⏳'}</p>
-              <p className="font-medium text-gray-800">Transport Paid {batch?.payments?.transport?.status === 'Paid' ? '✅' : '⏳'}</p>
-              <p className="font-medium text-gray-800">Retail Paid {batch?.payments?.distributor?.status === 'Paid' ? '✅' : '⏳'}</p>
+              <p className="font-medium text-gray-800">Farmer Paid {batch?.payments?.farmer?.status === 'Paid' ? 'âœ…' : 'â³'}</p>
+              <p className="font-medium text-gray-800">Transport Paid {batch?.payments?.transport?.status === 'Paid' ? 'âœ…' : 'â³'}</p>
+              <p className="font-medium text-gray-800">Retail Paid {batch?.payments?.distributor?.status === 'Paid' ? 'âœ…' : 'â³'}</p>
             </div>
           </div>
 
@@ -730,7 +736,7 @@ const DistributorBatchCard = ({
                 className="inline-flex items-center text-xs font-semibold text-blue-700 hover:text-blue-900"
                 onClick={(event) => event.stopPropagation()}
               >
-                View on Map 🌍
+                View on Map ðŸŒ
                 <ExternalLink className="w-3 h-3 ml-1" />
               </a>
 
@@ -865,7 +871,7 @@ const DistributorBatchCard = ({
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700"
             >
               {assigningTransporter ? <Loader2 className="w-4 h-4 animate-spin" /> : <Truck className="w-4 h-4" />}
-              Assign Transport 🚚
+              Assign Transport ðŸšš
             </button>
           </div>
 
@@ -969,7 +975,7 @@ const DistributorBatchCard = ({
                 className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900"
                 onClick={(event) => event.stopPropagation()}
               >
-                View on Map 🌍
+                View on Map ðŸŒ
                 <ExternalLink className="w-3 h-3" />
               </a>
             )}
@@ -1037,7 +1043,7 @@ const DistributorBatchCard = ({
           initial={{ opacity: 0 }}
           whileHover={{ opacity: 1 }}
         >
-          <span className="group-hover:underline">Click to view details →</span>
+          <span className="group-hover:underline">Click to view details â†’</span>
         </motion.div>
       </div>
 
@@ -1049,3 +1055,4 @@ const DistributorBatchCard = ({
 };
 
 export default DistributorBatchCard;
+

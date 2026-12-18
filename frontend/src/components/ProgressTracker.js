@@ -22,7 +22,6 @@ const ProgressTracker = ({ steps, currentStep }) => {
         {steps.map((step, index) => {
           const isCompleted = index < currentStep;
           const isCurrent = index === currentStep;
-          const isUpcoming = index > currentStep;
 
           return (
             <motion.div

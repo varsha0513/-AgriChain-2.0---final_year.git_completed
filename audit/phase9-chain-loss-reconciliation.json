@@ -1,0 +1,617 @@
+{
+  "generatedAt": "2026-12-12T04:05:59.763Z",
+  "database": "supply-chain",
+  "oldChain": {
+    "url": "http://127.0.0.1:8545",
+    "chainId": "31337",
+    "state": "unrecoverable in-memory Hardhat state"
+  },
+  "priorManifests": {
+    "SupplyChain": {
+      "address": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+      "chainId": "31337"
+    },
+    "MarketplaceEscrow": {
+      "address": "0x5fc8d32690cc91d4c39d9d3abcbd16989f875707",
+      "chainId": "31337"
+    },
+    "CropSaleSettlement": {
+      "address": "0xa513e6e4b8f2a923d98304ec87f64353c4d5c853",
+      "chainId": "31337"
+    },
+    "Microloan": {
+      "address": "0x0165878a594ca255338adfa4d48449f69242eb8f",
+      "chainId": "31337"
+    },
+    "EvidenceRegistry": {
+      "address": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+      "chainId": "31337"
+    }
+  },
+  "note": "Inventory only; no records were modified by this script.",
+  "collections": {
+    "loans": {
+      "total": 14,
+      "byStatus": [
+        {
+          "_id": "Completed",
+          "count": 6
+        },
+        {
+          "_id": "Active",
+          "count": 5
+        },
+        {
+          "_id": "AwaitingOnChain",
+          "count": 2
+        },
+        {
+          "_id": "OfferedOnChain",
+          "count": 1
+        }
+      ],
+      "withCreateTxHash": 12,
+      "withAnyChainTxHash": 12,
+      "alreadyHistorical": 0,
+      "contracts": [
+        "",
+        "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+        "0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44",
+        "0xA51c1fc2f0D1a1b8494Ed1FE312d7C3a78Ed91C0",
+        "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853"
+      ],
+      "activeBusinessRecords": [
+        {
+          "_id": "6b179a78d726236168c8e090",
+          "loanId": "LN-20261208-5F29D9",
+          "status": "Active",
+          "balance": {
+            "principalOutstandingPaise": 535000,
+            "interestOutstandingPaise": 0,
+            "totalRepaidPaise": 500000
+          },
+          "chain": {
+            "contractAddress": "0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44",
+            "chainId": "31337",
+            "onChainLoanId": "LN-20261208-5F29D9",
+            "createTxHash": "0xf4c5757699fb0c3461c6c8942d71a87eda3bfbeff97fb9e0f0dfe58613220376",
+            "acceptTxHash": "0x96f41045d6a8d576aadf692c92a0ddc0a30f34d581801ef1d6140ef3f2486d4e",
+            "fundTxHash": "0xef39c1836953b6179968113812249ed2e71c3c325bf2493d7802f9bae4802c31",
+            "disburseTxHash": "0x3ebca3ec97e99cbb9254a13431bd7210b5178fe6ecabdf5fd5a79427bf801a09",
+            "lastRepayTxHash": "0xf920e1f4c13e0fd2cb3e676ce303f1ce6437a8bce38a45b1bc7d379e0bb19119",
+            "historicalState": ""
+          },
+          "isMock": false
+        },
+        {
+          "_id": "6b179ac4d726236168c8e197",
+          "loanId": "LN-20261208-392228",
+          "status": "Active",
+          "balance": {
+            "principalOutstandingPaise": 535000,
+            "interestOutstandingPaise": 0,
+            "totalRepaidPaise": 500000
+          },
+          "chain": {
+            "contractAddress": "0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44",
+            "chainId": "31337",
+            "onChainLoanId": "LN-20261208-392228",
+            "createTxHash": "0x9613dead4b6ad7ee8fc9a9ebaf844217c0e43f20fec16941db49b6074ae1304e",
+            "acceptTxHash": "0x3733395aae05180c6e6a517a456c4c3bfd8fe515cd9e5f3ac6ce23a4597c9d59",
+            "fundTxHash": "0x804556bb7c192a16443448551a6bdbe50b6bce054881959d09d5d0761c5d39f0",
+            "disburseTxHash": "0xee1e4a49d69cb3a5a80ded8d2936c6978e39a16ac9db9c2a7e22df41ffae65b2",
+            "lastRepayTxHash": "0xd2ba433b95380f3a20b39fca4ebe1d4e6c17132fef368b6ef0759cce807d224e",
+            "historicalState": ""
+          },
+          "isMock": false
+        },
+        {
+          "_id": "6b17af41625d00a374991cad",
+          "loanId": "LN-20261208-EB702F",
+          "status": "Active",
+          "balance": {
+            "principalOutstandingPaise": 535000,
+            "interestOutstandingPaise": 0,
+            "totalRepaidPaise": 500000
+          },
+          "chain": {
+            "contractAddress": "0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44",
+            "chainId": "31337",
+            "onChainLoanId": "LN-20261208-EB702F",
+            "createTxHash": "0x4e8f2d33eaa62bda7646b9f8bdcf100d424f489055f1f7931b2366d505e84ce6",
+            "acceptTxHash": "0xba2901d3603b98b20628e24445417abd09ae9b6a84dd5d020d00e3c68fea0328",
+            "fundTxHash": "0x9af9b68f80d1e0415d3e83c53d425fa0e882685bccb65206ff06594b099b3af2",
+            "disburseTxHash": "0x1445c5babf85a894a0b22dec1d59b44a7b4a81a4540719d8beb8fd1a22c6cd17",
+            "lastRepayTxHash": "0xa8e5f1396d9f1bdf1aa2efcf168490985acb87c6cdf1360cb8fe5cf5ea928c73",
+            "historicalState": ""
+          },
+          "isMock": false
+        },
+        {
+          "_id": "6b1ac9c33e02f1c7eb79e877",
+          "loanId": "LN-20261210-4C1ADD",
+          "status": "Active",
+          "balance": {
+            "principalOutstandingPaise": 535000,
+            "interestOutstandingPaise": 0,
+            "totalRepaidPaise": 500000
+          },
+          "chain": {
+            "contractAddress": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+            "chainId": "31337",
+            "onChainLoanId": "LN-20261210-4C1ADD",
+            "createTxHash": "0xf6f66581514034b119157ae555228e4504d5d2c4fbb485e4d538cd4d23a4f2d2",
+            "acceptTxHash": "0x157a16165c8bfcc92d4acdb2ba1c6e3fedb32ddb7de1f6993a1e00da84a3b2d7",
+            "fundTxHash": "0xe4157fbec1a970262c0c97744be9a904210556733d26241a05e32c0bd84a10d0",
+            "disburseTxHash": "0xb8adcba90875cde0b2dbe9257174ba09bb90ef4544c57d96bd02fb8b58139c00",
+            "lastRepayTxHash": "0xd31e32e0e406ef0524287e79a1b05bef1f0b28439035b5a6e2746d4ee16f80db",
+            "historicalState": ""
+          },
+          "isMock": false
+        },
+        {
+          "_id": "6b1af590e59d27fbe3bad3d8",
+          "loanId": "LN-20261210-512E90",
+          "status": "Active",
+          "balance": {
+            "principalOutstandingPaise": 535000,
+            "interestOutstandingPaise": 0,
+            "totalRepaidPaise": 500000
+          },
+          "chain": {
+            "contractAddress": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+            "chainId": "31337",
+            "onChainLoanId": "LN-20261210-512E90",
+            "createTxHash": "0x3300c0fd360eeb2b1c92fc174271bf414f02b163891d397bea78cd223e29a186",
+            "acceptTxHash": "0xd70ec216bfc9e4a867ac22b9b95fd28d5019cb8acb1a74735caedce9f62416a1",
+            "fundTxHash": "0xb110d068bdab487086a13f1637eebcd90b71f9025d83203725a12023858f82ef",
+            "disburseTxHash": "0x71a03597b339755a4a812d3aa73a825961146bb751ef8f6229bd2011dc84398c",
+            "lastRepayTxHash": "0x8130fc8a3d9fc69a034c15e1eaa12e2358fec85c0e19a9acd84c6a0c23ced68c",
+            "historicalState": ""
+          },
+          "isMock": false
+        },
+        {
+          "_id": "6b16358e88148407f9964e5c",
+          "loanId": "LN-20261207-4836A6",
+          "status": "AwaitingOnChain",
+          "balance": {
+            "principalOutstandingPaise": 1000000,
+            "interestOutstandingPaise": 35000,
+            "totalRepaidPaise": 0
+          },
+          "chain": {
+            "contractAddress": "",
+            "chainId": "",
+            "onChainLoanId": "",
+            "createTxHash": "",
+            "acceptTxHash": "",
+            "fundTxHash": "",
+            "disburseTxHash": "",
+            "lastRepayTxHash": ""
+          },
+          "isMock": false
+        },
+        {
+          "_id": "6b163d42609933ea7dbb02ae",
+          "loanId": "LN-20261207-2B3FC8",
+          "status": "AwaitingOnChain",
+          "balance": {
+            "principalOutstandingPaise": 5000000,
+            "interestOutstandingPaise": 175000,
+            "totalRepaidPaise": 0
+          },
+          "chain": {
+            "contractAddress": "",
+            "chainId": "",
+            "onChainLoanId": "",
+            "createTxHash": "",
+            "acceptTxHash": "",
+            "fundTxHash": "",
+            "disburseTxHash": "",
+            "lastRepayTxHash": "",
+            "historicalState": ""
+          },
+          "isMock": false
+        },
+        {
+          "_id": "6b163d78609933ea7dbb03ed",
+          "loanId": "LN-20261207-334255",
+          "status": "OfferedOnChain",
+          "balance": {
+            "principalOutstandingPaise": 5000000,
+            "interestOutstandingPaise": 175000,
+            "totalRepaidPaise": 0
+          },
+          "chain": {
+            "contractAddress": "",
+            "chainId": "",
+            "onChainLoanId": "LN-20261207-334255",
+            "createTxHash": "0x7d346b62d284075eeacd3502c5d35ac9e568b24b107a6eae0862a4cc2238735f",
+            "acceptTxHash": "",
+            "fundTxHash": "",
+            "disburseTxHash": "",
+            "lastRepayTxHash": "",
+            "historicalState": ""
+          },
+          "isMock": false
+        }
+      ]
+    },
+    "loaninstallments": {
+      "total": 84,
+      "byStatus": [
+        {
+          "_id": "Paid",
+          "count": 46
+        },
+        {
+          "_id": "Upcoming",
+          "count": 33
+        },
+        {
+          "_id": "Partial",
+          "count": 5
+        }
+      ],
+      "withTxHash": 51,
+      "pendingOrOverdue": 38,
+      "settlementSourced": 15
+    },
+    "orders": {
+      "total": 0,
+      "byStatus": [],
+      "escrowLockedStatus": 0,
+      "withEscrowTxHash": 0,
+      "withDisputeTxHash": 0,
+      "contracts": [],
+      "unresolvedEscrowRecords": []
+    },
+    "cropsales": {
+      "total": 31,
+      "byStatus": [
+        {
+          "_id": "Released",
+          "count": 23
+        },
+        {
+          "_id": "Cancelled",
+          "count": 3
+        },
+        {
+          "_id": "Refunded",
+          "count": 3
+        },
+        {
+          "_id": "Locked",
+          "count": 1
+        },
+        {
+          "_id": "Created",
+          "count": 1
+        }
+      ],
+      "byRepaymentStatus": [
+        {
+          "_id": "NotApplicable",
+          "count": 26
+        },
+        {
+          "_id": "Applied",
+          "count": 5
+        }
+      ],
+      "alreadyHistorical": 16,
+      "withReleaseTxHash": 23,
+      "repaymentPendingOrFailed": 0,
+      "contracts": [
+        "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+        "0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e",
+        "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+        "0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f"
+      ],
+      "unresolvedSales": [
+        {
+          "_id": "6b156aaf1af69f1d7ba7c918",
+          "saleId": "P4S-mxbwtgy5-F2D-A",
+          "batchId": "P4-mxbwtgy5-A",
+          "status": "Created",
+          "chain": {
+            "createTxHash": "0x1a7dc6aa92af3036c7218be68e795ffb281ae3514f66fef32ff09e3a80521696",
+            "lockTxHash": "",
+            "releaseTxHash": "",
+            "historicalState": "HistoricalUnverified"
+          },
+          "repayment": {
+            "status": "NotApplicable"
+          },
+          "isMock": false
+        },
+        {
+          "_id": "6b156bb01af69f1d7ba7cc37",
+          "saleId": "P4S-mxbwyzes-F2D-A",
+          "batchId": "P4-mxbwyzes-A",
+          "status": "Locked",
+          "chain": {
+            "createTxHash": "0x0379e4af787f700e50914ccd451272a28c73cfff725bc929f141f5c465a1d237",
+            "lockTxHash": "0xd77f27df04bc2b768f68b0aae9a166f09b0684ca9640c129baf8522c4d063f62",
+            "releaseTxHash": "",
+            "historicalState": "HistoricalUnverified"
+          },
+          "repayment": {
+            "status": "NotApplicable"
+          },
+          "isMock": false
+        }
+      ]
+    },
+    "evidencerecords": {
+      "total": 18,
+      "byStatus": [
+        {
+          "_id": "active",
+          "count": 10
+        },
+        {
+          "_id": "superseded",
+          "count": 3
+        },
+        {
+          "_id": "revoked",
+          "count": 3
+        },
+        {
+          "_id": "prepared",
+          "count": 2
+        }
+      ],
+      "byVerificationState": [
+        {
+          "_id": "chain-verified",
+          "count": 7
+        },
+        {
+          "_id": "superseded",
+          "count": 3
+        },
+        {
+          "_id": "revoked",
+          "count": 3
+        },
+        {
+          "_id": "digest-mismatch",
+          "count": 3
+        },
+        {
+          "_id": "prepared",
+          "count": 2
+        }
+      ],
+      "byChainStatus": [
+        {
+          "_id": "Active",
+          "count": 10
+        },
+        {
+          "_id": "Superseded",
+          "count": 3
+        },
+        {
+          "_id": "Revoked",
+          "count": 3
+        },
+        {
+          "_id": "unknown",
+          "count": 2
+        }
+      ],
+      "withTxHash": 16,
+      "contracts": [
+        "",
+        "0x09635f643e140090a9a8dcd712ed6285858cebef"
+      ],
+      "activeOrPreparedWithTx": [
+        {
+          "_id": "6b1aec1b8ebc81e6eceb0c40",
+          "evidenceId": "0x599474fa3151e73f1ee628dae48d5cb0cfd106fff7c2ef56cdf799ac5b21eea0",
+          "batchId": "P8-mxhqe15h8hg6-o73t",
+          "category": "sustainability-assessment",
+          "version": 1,
+          "status": "active",
+          "verificationState": "chain-verified",
+          "chainId": "31337",
+          "contractAddress": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+          "txHash": "0x58a45805fb85cc2a19e7ad6ac3ede447f27ca5dd821db876d564c65e36cebb4c"
+        },
+        {
+          "_id": "6b1aec726b127f8da3060401",
+          "evidenceId": "0x4750bda28f9ca5f47fa332499bbcad5c735b9dc7d136819abd21c3bf5917a3b8",
+          "batchId": "P8-mxhqe15h8hg6-o73t",
+          "category": "sustainability-assessment",
+          "version": 4,
+          "status": "active",
+          "verificationState": "digest-mismatch",
+          "chainId": "31337",
+          "contractAddress": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+          "txHash": "0x0dcd5fd77c252c54c5cfadf95ffa86c274281f8355de243b35ef4a0123055d35"
+        },
+        {
+          "_id": "6b1aec736b127f8da306041b",
+          "evidenceId": "0xe656edb298c1ec34c4bebf09175112b42ba4bb1e0ed83d4a6fe0db493704f0e5",
+          "batchId": "P8-mxhqe15h8hg6-o73t",
+          "category": "crop-quality-certificate",
+          "version": 1,
+          "status": "active",
+          "verificationState": "chain-verified",
+          "chainId": "31337",
+          "contractAddress": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+          "txHash": "0x8fa8412c89139c268c0d0e8af8a93a37730d8bd63f88b5ae280318bb6d8abd3c"
+        },
+        {
+          "_id": "6b1aec746b127f8da3060440",
+          "evidenceId": "0x57a0251b578ab7008b2e4865a69352117d46cf9d5176a07fb14cce5c71d732d1",
+          "batchId": "P8-mxhqe15h8hg6-o73t",
+          "category": "other-agricultural-evidence",
+          "version": 1,
+          "status": "active",
+          "verificationState": "chain-verified",
+          "chainId": "31337",
+          "contractAddress": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+          "txHash": "0xac757f3f008a5853cbe57c0854267e301ac11653c156ed7b5f78dfd32706bfc3"
+        },
+        {
+          "_id": "6b1aed2b6b127f8da30604ee",
+          "evidenceId": "0x45540fb85e15b2ffc7b9a2b43c02f5adb9a3e4fa21a114eec2d3b50120965bc3",
+          "batchId": "P8-mxhqe15h8hg6-o73t",
+          "category": "sustainability-assessment",
+          "version": 7,
+          "status": "active",
+          "verificationState": "digest-mismatch",
+          "chainId": "31337",
+          "contractAddress": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+          "txHash": "0xe137016333c690020e934df252f00bda4128487d840657b300bc545614353b43"
+        },
+        {
+          "_id": "6b1aed2c6b127f8da3060508",
+          "evidenceId": "0xf618abc34b269c9cd3b09e79371ecaa72df74985771dbad1ed1dd2145fa3ea12",
+          "batchId": "P8-mxhqe15h8hg6-o73t",
+          "category": "crop-quality-certificate",
+          "version": 2,
+          "status": "active",
+          "verificationState": "chain-verified",
+          "chainId": "31337",
+          "contractAddress": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+          "txHash": "0xfdebe7846f8630e94d4f091c7801c43fbe71b124082e3635360f0ea10d006aa0"
+        },
+        {
+          "_id": "6b1aed2c6b127f8da306052d",
+          "evidenceId": "0xa21b6347eced553393215b283e9c05378e5da0eea642951c2d7b237fc304904e",
+          "batchId": "P8-mxhqe15h8hg6-o73t",
+          "category": "other-agricultural-evidence",
+          "version": 2,
+          "status": "active",
+          "verificationState": "chain-verified",
+          "chainId": "31337",
+          "contractAddress": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+          "txHash": "0x8cb70987d13a1994bb5f8794e4839f2b74926904d93e9b4fb507776e446914b4"
+        },
+        {
+          "_id": "6b1af567e59d27fbe3bad1ad",
+          "evidenceId": "0x5f6d163dfee519b024dc61e2817069fcf16db0b0750f76c66bc97b5f443a350f",
+          "batchId": "P8-mxhqe15h8hg6-o73t",
+          "category": "sustainability-assessment",
+          "version": 10,
+          "status": "active",
+          "verificationState": "digest-mismatch",
+          "chainId": "31337",
+          "contractAddress": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+          "txHash": "0x1b940e87aa2af64a288948f92ef357a5663f044667fcb880f0211c148a806b9f"
+        },
+        {
+          "_id": "6b1af568e59d27fbe3bad1c7",
+          "evidenceId": "0xd6cb638f5991f7ea272aaf10204952a499608fceeb07ec1b1e3522850b91aa82",
+          "batchId": "P8-mxhqe15h8hg6-o73t",
+          "category": "crop-quality-certificate",
+          "version": 4,
+          "status": "active",
+          "verificationState": "chain-verified",
+          "chainId": "31337",
+          "contractAddress": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+          "txHash": "0xa63e160c6e83021e6886957dadcc0f9965ab4cf875246bb6030b0aa43a0b1e20"
+        },
+        {
+          "_id": "6b1af568e59d27fbe3bad1ec",
+          "evidenceId": "0x7c451fd79f44c9eeca5d17b3d8257e87fefd4e8a097701f0111ed3d526526e94",
+          "batchId": "P8-mxhqe15h8hg6-o73t",
+          "category": "other-agricultural-evidence",
+          "version": 3,
+          "status": "active",
+          "verificationState": "chain-verified",
+          "chainId": "31337",
+          "contractAddress": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+          "txHash": "0x378b5e535f58ab093fb928d0048f057b3297fb73b787e072a63880c1824b47a6"
+        }
+      ]
+    },
+    "blockchaintransactions": {
+      "total": 158,
+      "byStatus": [
+        {
+          "_id": "Confirmed",
+          "count": 158
+        }
+      ],
+      "byVerificationState": [
+        {
+          "_id": "Verified",
+          "count": 114
+        },
+        {
+          "_id": "HistoricalUnverified",
+          "count": 44
+        }
+      ],
+      "byEntityType": [
+        {
+          "_id": "CropSale",
+          "count": 89
+        },
+        {
+          "_id": "Loan",
+          "count": 62
+        },
+        {
+          "_id": "Batch",
+          "count": 7
+        }
+      ],
+      "withTxHash": 158,
+      "pending": 0,
+      "contracts": [
+        "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+        "0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44",
+        "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+        "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+        "0xA51c1fc2f0D1a1b8494Ed1FE312d7C3a78Ed91C0",
+        "0xB7f8BC63BbcaD18155201308C8f3540b07f84F5e",
+        "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+        "0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f"
+      ],
+      "pendingRecords": []
+    },
+    "batches": {
+      "total": 41,
+      "byBlockchainStatus": [
+        {
+          "_id": "off-chain",
+          "count": 34
+        },
+        {
+          "_id": "confirmed",
+          "count": 7
+        }
+      ],
+      "withRegistrationTxHash": 25,
+      "withLegacyTxHash": 7,
+      "byCurrentOwnerRole": [
+        {
+          "_id": "Distributor",
+          "count": 21
+        },
+        {
+          "_id": "Farmer",
+          "count": 17
+        },
+        {
+          "_id": "Retailer",
+          "count": 3
+        }
+      ],
+      "contracts": [
+        "",
+        "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+        "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+      ]
+    }
+  }
+}

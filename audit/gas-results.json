@@ -1,0 +1,226 @@
+{
+  "generatedAt": "2026-10-22T15:24:07.329Z",
+  "network": {
+    "name": "hardhat",
+    "chainId": "31337"
+  },
+  "contracts": {
+    "SupplyChain": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "MarketplaceEscrow": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512"
+  },
+  "operations": [
+    {
+      "label": "registerBatch",
+      "requestedName": "registerBatch",
+      "contract": "SupplyChain",
+      "solidityFunction": "createBatch(string,string)",
+      "txHash": "0xae466ac64a9cda123a98dde1c4101bc8ec1b05702fe6411138ac7d1b1b689b85",
+      "blockNumber": 7,
+      "gasUsed": "319047",
+      "latencyMs": 5.008,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "recordQuality(farmer)",
+      "requestedName": "(not requested)",
+      "contract": "SupplyChain",
+      "solidityFunction": "recordQuality(string,string)",
+      "txHash": "0x8902cea2ffbaa2b856e923bd4fe57070166b2921c3761cec41a95dd75a759055",
+      "blockNumber": 8,
+      "gasUsed": "148533",
+      "latencyMs": 2.834,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "transferOwnership(SupplyChain transferBatch)",
+      "requestedName": "transferOwnership",
+      "contract": "SupplyChain",
+      "solidityFunction": "transferBatch(string,address,string)",
+      "txHash": "0x903d2c60fe5f497d9681bec5b819b0dd7833ff1fcfe7a413e594c58792491fd2",
+      "blockNumber": 11,
+      "gasUsed": "100076",
+      "latencyMs": 3.648,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "updateShipment",
+      "requestedName": "updateShipment",
+      "contract": "SupplyChain",
+      "solidityFunction": "updateStatus(string,string,string)",
+      "txHash": "0xb73b0a7aceb5c2876827237c8a8f43325a2d169c213f2fa85651b541ff4a5f15",
+      "blockNumber": 12,
+      "gasUsed": "66518",
+      "latencyMs": 3.266,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "assignTransporter",
+      "requestedName": "(not requested)",
+      "contract": "SupplyChain",
+      "solidityFunction": "assignTransporter(string,address)",
+      "txHash": "0xfd69d1a89755a2e30481e4a75f6ae822db8f34fc9d3a55a7818638ca00c6fb69",
+      "blockNumber": 13,
+      "gasUsed": "156330",
+      "latencyMs": 3.463,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "recordQuality(distributor)",
+      "requestedName": "(not requested)",
+      "contract": "SupplyChain",
+      "solidityFunction": "recordQuality(string,string)",
+      "txHash": "0x51840234c506779b649e49616153c0f9894063722d63fad06f18b794866a095e",
+      "blockNumber": 14,
+      "gasUsed": "131446",
+      "latencyMs": 3.021,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "confirmDelivery(SupplyChain)",
+      "requestedName": "(not requested)",
+      "contract": "SupplyChain",
+      "solidityFunction": "confirmDelivery(string,string)",
+      "txHash": "0xa28e0e32f66fbddaeb5e479aeda2fd50182397505ca304098ab0ff38a218fc77",
+      "blockNumber": 15,
+      "gasUsed": "64325",
+      "latencyMs": 2.784,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "createEscrow",
+      "requestedName": "createEscrow",
+      "contract": "MarketplaceEscrow",
+      "solidityFunction": "createOrder(string,address) payable",
+      "txHash": "0x3893c804ffbebc714200c850f24b17345699be7e597b97b0985c7143894ca822",
+      "blockNumber": 16,
+      "gasUsed": "229094",
+      "latencyMs": 2.759,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "confirmDelivery(Escrow)",
+      "requestedName": "(not requested)",
+      "contract": "MarketplaceEscrow",
+      "solidityFunction": "confirmDelivery(string)",
+      "txHash": "0xdfca303e3f86ca20399485344b19a70604763b017bb073a223c4bbeb896174ed",
+      "blockNumber": 17,
+      "gasUsed": "37457",
+      "latencyMs": 2.021,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "releaseEscrow",
+      "requestedName": "releaseEscrow",
+      "contract": "MarketplaceEscrow",
+      "solidityFunction": "releasePayment(string)",
+      "txHash": "0xc18cf64b811adcd5d5bd739917098d4efca4da591959ea2e848ba6170d6990c3",
+      "blockNumber": 18,
+      "gasUsed": "54147",
+      "latencyMs": 3.906,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "createEscrow(order-2)",
+      "requestedName": "(not requested)",
+      "contract": "MarketplaceEscrow",
+      "solidityFunction": "createOrder(string,address) payable",
+      "txHash": "0xf5b463487a479be51032859cd1aeec87329a04305bd5cf3d1b80dbbe47e586c5",
+      "blockNumber": 19,
+      "gasUsed": "211994",
+      "latencyMs": 4.48,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "raiseDispute",
+      "requestedName": "(not requested)",
+      "contract": "MarketplaceEscrow",
+      "solidityFunction": "raiseDispute(string,string)",
+      "txHash": "0xcb844fdd20d640f1c7230207eeb113dd71d71d6dea56502189cc4fa84f8b2c43",
+      "blockNumber": 20,
+      "gasUsed": "39491",
+      "latencyMs": 2.973,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "refundEscrow(resolveDispute->refund)",
+      "requestedName": "refundEscrow",
+      "contract": "MarketplaceEscrow",
+      "solidityFunction": "resolveDispute(string,bool)",
+      "txHash": "0x1c3db4af9f5e12bfe5c2eb21f24ae25605887eb9736401a88f7df8ebd0a45e2a",
+      "blockNumber": 21,
+      "gasUsed": "54616",
+      "latencyMs": 3.585,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "createEscrow(order-3)",
+      "requestedName": "(not requested)",
+      "contract": "MarketplaceEscrow",
+      "solidityFunction": "createOrder(string,address) payable",
+      "txHash": "0x2bba59ec9da2be5d608bd9c79c2a7ecce9072a94d807c79d2f949186b1722b87",
+      "blockNumber": 22,
+      "gasUsed": "211994",
+      "latencyMs": 3.977,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "raiseDispute(order-3)",
+      "requestedName": "(not requested)",
+      "contract": "MarketplaceEscrow",
+      "solidityFunction": "raiseDispute(string,string)",
+      "txHash": "0x51b600f379e92f406a1a4ac8bcf0df520084f3096032d21e46b134142c90e661",
+      "blockNumber": 23,
+      "gasUsed": "39491",
+      "latencyMs": 3.056,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "refundEscrow(refund)",
+      "requestedName": "refundEscrow",
+      "contract": "MarketplaceEscrow",
+      "solidityFunction": "refund(string)",
+      "txHash": "0x2bdbf8f2925ea409238db3a0d1d41878a5b8baf4cef5960e29046efabd32960b",
+      "blockNumber": 24,
+      "gasUsed": "54201",
+      "latencyMs": 3.009,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "transferOwnership(Escrow)",
+      "requestedName": "transferOwnership",
+      "contract": "MarketplaceEscrow",
+      "solidityFunction": "transferOwnership(address)",
+      "txHash": "0x9dd832a0b5f46db4be17b45d15d052ae4625d24157a75c5f26f010b0cd0fc60e",
+      "blockNumber": 25,
+      "gasUsed": "24266",
+      "latencyMs": 2.59,
+      "status": "SUCCESS"
+    }
+  ],
+  "failures": [
+    {
+      "label": "transferBatch(farmer, unauthorized)",
+      "requestedName": "transferOwnership (SupplyChain equivalent probe)",
+      "contract": "SupplyChain",
+      "solidityFunction": "transferBatch(string,address,string)",
+      "latencyMs": 44.36,
+      "status": "FAILED",
+      "error": "VM Exception while processing transaction: reverted with reason string 'Only distributor, transport, or retailer can transfer'"
+    }
+  ],
+  "stress": {
+    "operation": "createOrder(string,address) payable",
+    "contract": "MarketplaceEscrow",
+    "attempts": 100,
+    "success": 100,
+    "failed": 0,
+    "elapsedMs": 263.751,
+    "throughputTxPerSec": 379.146,
+    "note": "Sequential, await-receipt-each loop on the in-process Hardhat network (automine). Not a Sepolia measurement."
+  },
+  "notes": [
+    "All gas/latency values are read from receipts produced by the in-process Hardhat network during this run.",
+    "Sepolia/localhost RPC latency and Sepolia gas are NOT measured because no live testnet transactions were permitted.",
+    "Latency is wall-clock send->receipt on the local in-process network and is not representative of a public network."
+  ]
+}

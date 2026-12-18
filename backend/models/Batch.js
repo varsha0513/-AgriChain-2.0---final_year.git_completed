@@ -51,6 +51,54 @@ const batchSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    harvestDate: {
+      type: Date,
+    },
+    origin: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    qualityGrade: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    description: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    metadata: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
+    blockchain: {
+      contractAddress: { type: String, default: '' },
+      chainId: { type: String, default: '' },
+      deploymentId: { type: String, default: '' },
+      registrationTxHash: { type: String, default: '' },
+      lastVerifiedAt: { type: Date },
+      historicalState: {
+        type: String,
+        enum: ['', 'HistoricalUnverified'],
+        default: '',
+      },
+      historicalUnverifiedAt: { type: Date },
+      historicalUnverifiedReason: { type: String, default: '' },
+    },
+    chainEvents: [
+      {
+        action: { type: String, required: true },
+        eventName: { type: String, required: true },
+        txHash: { type: String, required: true },
+        blockNumber: { type: Number },
+        actor: { type: String, default: '' },
+        actorRole: { type: String, default: '' },
+        timestamp: { type: Date },
+        details: { type: mongoose.Schema.Types.Mixed },
+      },
+    ],
     qrCode: {
       type: String, // Base64 or URL
     },
@@ -60,10 +108,17 @@ const batchSchema = new mongoose.Schema(
     blockchainTxHash: {
       type: String,
     },
+    blockchainStatus: {
+      type: String,
+      enum: ['off-chain', 'pending', 'confirmed', 'legacy-demo'],
+      default: 'off-chain',
+    },
     status: {
       type: String,
       enum: [
-        'Created', 
+        'Created',
+        'Registered',
+        'Available',
         'Assigned to Transport',
         'Picked Up', 
         'Picked from Farmer',
@@ -153,6 +208,47 @@ const batchSchema = new mongoose.Schema(
         type: Boolean,
         default: false,
       },
+    },
+    shipment: {
+      transporter: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+      transporterAddress: {
+        type: String,
+        default: '',
+      },
+      recipient: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+      recipientAddress: {
+        type: String,
+        default: '',
+      },
+      status: {
+        type: String,
+        enum: ['', 'Assigned', 'Accepted', 'Picked Up', 'In Transit', 'Delivered', 'Received'],
+        default: '',
+      },
+      vehicleNumber: { type: String, default: '' },
+      driverName: { type: String, default: '' },
+      transportCompany: { type: String, default: '' },
+      contactNumber: { type: String, default: '' },
+      pickupLocation: { type: String, default: '' },
+      currentLocation: { type: String, default: '' },
+      recipientName: { type: String, default: '' },
+      receiptNotes: { type: String, default: '' },
+      assignedAt: { type: Date },
+      acceptedAt: { type: Date },
+      pickedUpAt: { type: Date },
+      deliveredAt: { type: Date },
+      receivedAt: { type: Date },
+      assignmentTxHash: { type: String, default: '' },
+      acceptanceTxHash: { type: String, default: '' },
+      pickupTxHash: { type: String, default: '' },
+      deliveryTxHash: { type: String, default: '' },
+      receiptTxHash: { type: String, default: '' },
     },
     payments: {
       farmer: {
@@ -311,12 +407,103 @@ const batchSchema = new mongoose.Schema(
         latitude: Number,
         longitude: Number,
         location: String,
+        accuracy: Number,
+        speedMps: Number,
+        heading: Number,
+        source: {
+          type: String,
+          enum: ['device', 'manual', 'admin'],
+          default: 'device',
+        },
+        distanceFromPreviousMeters: Number,
+        suspicious: {
+          type: Boolean,
+          default: false,
+        },
+        flags: {
+          type: [String],
+          default: [],
+        },
+        recordedAt: Date,
         timestamp: {
           type: Date,
           default: Date.now,
         },
       },
     ],
+    tracking: {
+      status: {
+        type: String,
+        enum: ['not-started', 'active', 'paused', 'stopped'],
+        default: 'not-started',
+      },
+      consent: {
+        type: Boolean,
+        default: false,
+      },
+      consentAt: Date,
+      consentBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+      startedAt: Date,
+      pausedAt: Date,
+      resumedAt: Date,
+      stoppedAt: Date,
+      lastPingAt: Date,
+      intervalSeconds: {
+        type: Number,
+        default: 15,
+        min: 5,
+        max: 3600,
+      },
+      note: {
+        type: String,
+        default:
+          'Browser or device location is submitted by the assigned transporter. The server does not run continuous background tracking.',
+      },
+    },
+    geofence: {
+      enabled: {
+        type: Boolean,
+        default: false,
+      },
+      label: {
+        type: String,
+        default: '',
+      },
+      center: {
+        latitude: Number,
+        longitude: Number,
+      },
+      radiusMeters: {
+        type: Number,
+        min: 50,
+        max: 50000,
+      },
+      inside: {
+        type: Boolean,
+        default: false,
+      },
+      enteredAt: Date,
+      exitedAt: Date,
+      lastEvaluatedAt: Date,
+    },
+    trackingAnalytics: {
+      pingCount: {
+        type: Number,
+        default: 0,
+      },
+      distanceMeters: {
+        type: Number,
+        default: 0,
+      },
+      suspiciousPingCount: {
+        type: Number,
+        default: 0,
+      },
+      lastComputedAt: Date,
+    },
     deliveredAt: {
       type: Date,
     },

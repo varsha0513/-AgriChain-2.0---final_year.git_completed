@@ -1,0 +1,649 @@
+{
+  "contractName": "EvidenceRegistry",
+  "address": "0x610178dA211FEF7D417bC0e6FeD39F05609AD788",
+  "network": "localhost",
+  "chainId": "31337",
+  "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "deployerIsAdmin": true,
+  "deployerIsIssuer": true,
+  "transactionHash": "0x8aaeb7cdca681d41c8f34680db4b8cd9e0340bc4cabaab80adf8783f4a9ce8c5",
+  "blockNumber": 11,
+  "deployedAt": "2026-12-14T15:39:30.092Z",
+  "preset": "digest-only; no personal, financial, or GPS data on-chain",
+  "statuses": [
+    "Active",
+    "Superseded",
+    "Revoked"
+  ],
+  "preDeployment": {
+    "blockNumber": 10,
+    "contracts": [
+      {
+        "label": "SupplyChain",
+        "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+        "deployed": true,
+        "codeHash": "0x4292ce07427367f6ad54a0ebd48ad1cf82563bfa81a67be8f0193f3cb6c11d9f",
+        "codeBytes": 17073,
+        "balanceWei": "0"
+      },
+      {
+        "label": "MarketplaceEscrow",
+        "address": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+        "deployed": true,
+        "codeHash": "0xf5f731a3866674132e5f8a7d7863d46ccb713be663353a5de3138b25b39be86f",
+        "codeBytes": 6357,
+        "balanceWei": "0"
+      },
+      {
+        "label": "CropSaleSettlement",
+        "address": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+        "deployed": true,
+        "codeHash": "0x7f3985d827681f7bcdcd3feba19f7b82efe06334b86fe0e4c32510c39ebadc9b",
+        "codeBytes": 15975,
+        "balanceWei": "0"
+      },
+      {
+        "label": "Microloan",
+        "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+        "deployed": true,
+        "codeHash": "0x2661204386b405af8430cedcaebe0293fdb87421a059f1f2ddf7a4f7bcb13aae",
+        "codeBytes": 13933,
+        "balanceWei": "0"
+      }
+    ]
+  },
+  "postDeployment": {
+    "blockNumber": 11,
+    "contracts": [
+      {
+        "label": "SupplyChain",
+        "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+        "deployed": true,
+        "codeHash": "0x4292ce07427367f6ad54a0ebd48ad1cf82563bfa81a67be8f0193f3cb6c11d9f",
+        "codeBytes": 17073,
+        "balanceWei": "0"
+      },
+      {
+        "label": "MarketplaceEscrow",
+        "address": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+        "deployed": true,
+        "codeHash": "0xf5f731a3866674132e5f8a7d7863d46ccb713be663353a5de3138b25b39be86f",
+        "codeBytes": 6357,
+        "balanceWei": "0"
+      },
+      {
+        "label": "CropSaleSettlement",
+        "address": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+        "deployed": true,
+        "codeHash": "0x7f3985d827681f7bcdcd3feba19f7b82efe06334b86fe0e4c32510c39ebadc9b",
+        "codeBytes": 15975,
+        "balanceWei": "0"
+      },
+      {
+        "label": "Microloan",
+        "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+        "deployed": true,
+        "codeHash": "0x2661204386b405af8430cedcaebe0293fdb87421a059f1f2ddf7a4f7bcb13aae",
+        "codeBytes": 13933,
+        "balanceWei": "0"
+      }
+    ],
+    "preservedExistingContracts": true
+  },
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "DuplicateEvidence",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidField",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidStatus",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidVersion",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotAuthorized",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "UnknownEvidence",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "UnrelatedEvidence",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "allowed",
+          "type": "bool"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "actor",
+          "type": "address"
+        }
+      ],
+      "name": "AdminUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "evidenceId",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "batchRef",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "category",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "issuer",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "version",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "supersedes",
+          "type": "bytes32"
+        }
+      ],
+      "name": "EvidenceRegistered",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "evidenceId",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "actor",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "reasonHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "EvidenceRevoked",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "priorEvidenceId",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "newEvidenceId",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "actor",
+          "type": "address"
+        }
+      ],
+      "name": "EvidenceSuperseded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "allowed",
+          "type": "bool"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "actor",
+          "type": "address"
+        }
+      ],
+      "name": "IssuerUpdated",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "admins",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "evidenceCount",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "index",
+          "type": "uint256"
+        }
+      ],
+      "name": "evidenceIdAt",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "evidenceId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "exists",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "evidenceId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "getEvidence",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "bytes32",
+              "name": "evidenceId",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "batchRef",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "category",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "digest",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "cidHash",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint16",
+              "name": "digestAlgo",
+              "type": "uint16"
+            },
+            {
+              "internalType": "uint16",
+              "name": "canonVersion",
+              "type": "uint16"
+            },
+            {
+              "internalType": "uint32",
+              "name": "version",
+              "type": "uint32"
+            },
+            {
+              "internalType": "address",
+              "name": "issuer",
+              "type": "address"
+            },
+            {
+              "internalType": "uint64",
+              "name": "registeredAt",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint64",
+              "name": "updatedAt",
+              "type": "uint64"
+            },
+            {
+              "internalType": "enum EvidenceRegistry.Status",
+              "name": "status",
+              "type": "uint8"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "supersedes",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "supersededBy",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "revokeReasonHash",
+              "type": "bytes32"
+            }
+          ],
+          "internalType": "struct EvidenceRegistry.Evidence",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "evidenceId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "isActive",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "issuers",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "evidenceId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "batchRef",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "category",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "cidHash",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint16",
+          "name": "digestAlgo",
+          "type": "uint16"
+        },
+        {
+          "internalType": "uint16",
+          "name": "canonVersion",
+          "type": "uint16"
+        },
+        {
+          "internalType": "uint32",
+          "name": "version",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "supersedes",
+          "type": "bytes32"
+        }
+      ],
+      "name": "registerEvidence",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "evidenceId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "reasonHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "revokeEvidence",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "allowed",
+          "type": "bool"
+        }
+      ],
+      "name": "setAdmin",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "allowed",
+          "type": "bool"
+        }
+      ],
+      "name": "setIssuer",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "evidenceId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        }
+      ],
+      "name": "verifyEvidence",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "found",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "active",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "digestMatches",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "deploymentGenerationId": "phase9-fresh-31337-2026-12-14T15-39-30-092Z"
+}

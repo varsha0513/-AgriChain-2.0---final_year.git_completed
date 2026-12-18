@@ -14,10 +14,6 @@ import {
   CheckCircle,
   AlertCircle,
   User as UserIcon,
-  Calendar,
-  MapPin,
-  Weight,
-  Hash,
   QrCode,
   Download,
   FileText,
@@ -855,11 +851,6 @@ const DistributorDashboard = () => {
     } finally {
       setProfileSaving(false);
     }
-  };
-
-  const handleStartEditing = () => {
-    setProfileError('');
-    setIsEditingProfile(true);
   };
 
   const containerVariants = {

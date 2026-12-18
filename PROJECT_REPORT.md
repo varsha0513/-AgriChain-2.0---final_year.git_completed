@@ -46,19 +46,82 @@ We express our gratitude to all stakeholders who contributed to the development 
 
 ---
 
+## IMPLEMENTATION STATUS (VERIFIED 2026-12-11)
+
+> This block supersedes any conflicting statement later in this report. Phase 9 evidence is in [`audit/PHASE_9_ADVANCED_INTEGRATION_REPORT.md`](audit/PHASE_9_ADVANCED_INTEGRATION_REPORT.md). Historical phase-by-phase sections below may describe earlier state; where they say IPFS is mocked or GPS is manual-only, Phase 9B/9A supersede that.
+
+- **Blockchain deployment:** local Hardhat only (`chainId 31337`). Sepolia configuration exists, but **no Sepolia deployment, transaction, or verified contract exists**. Sepolia addresses/tx hashes are `NOT AVAILABLE`.
+- **IPFS:** native local Kubo v0.43.2 provides real upload, download, pinning, CID, and SHA-256 integrity checks; it is not a hosted pinning service.
+- **API:** **156+ route declarations** across auth, batch, supply-chain, escrow/orders, crop-sale settlement, finance, passport, admin, product, payment, rating, seller, shipment, blockchain, IPFS, evidence, and user routes.
+- **Tests:** **103/103 contract tests** (SupplyChain, MarketplaceEscrow, CropSaleSettlement, Microloan, Phase 6 automatic repayment, EvidenceRegistry), **76/76 backend unit tests**, **62/62 Phase 9 evidence-anchoring checks**, **36/36 Phase 9 tracking/voice checks**, **15/15 consolidated Phase 9 runtime checks**, **133/133 Phase 5**, **40/40 Phase 6**, **52/52 Phase 7**, **45/45 Phase 8**, and **33/33 backend integration tests**. No browser E2E suite or CI.
+- **Event handling:** contracts emit events, but the backend has **no continuous event listener/indexer**; it verifies receipts and resulting state for escrow, crop-sale settlement, Microloan, and evidence anchoring actions.
+- **Current contracts (latest fresh local deployment):** SupplyChain `0x5FbDB2315678afecb367f032d93F642f64180aa3`, MarketplaceEscrow `0x5FC8d32690cc91D4c39d9d3abcBD16989F875707`, CropSaleSettlement `0xa513E6E4b8f2a923D98304ec87F64353C4D5C853`, Microloan `0x0165878A594ca255338adfa4d48449f69242Eb8F`, EvidenceRegistry `0x09635F643e140090A9A8Dcd712eD6285858ceBef`. Addresses regenerate on each fresh in-memory Hardhat chain; always read `blockchain/*-deployment.json`.
+- **GPS:** Phase 9A records consent-gated browser/device pings with validation, suspicious-point flags, geofencing, analytics, and privacy-safe public projections. There is no 15-minute scheduler or WebSocket feed, and the server does not run continuous background tracking.
+- **Not implemented:** token refresh, Google Maps, AWS/Docker/nginx/PM2/GitHub Actions, mainnet, continuous event indexer, hosted IPFS/pinning, live Sepolia verification, independent certification of anchored documents.
+- **Measured versions:** React 18.3.1; Chart.js 4.5.1; Mongoose 8.24.5; OpenZeppelin 5.6.1; Hardhat 2.29.1; bcrypt 10 rounds.
+- **Performance/security/scalability numbers in §4.2–4.3 are not measurements** unless marked as audit results. Use the measured gas/latency/throughput values in `audit/gas-results.json`.
+- **Status:** working local prototype, not production-ready. Remaining limitations are listed in §5.3 and `audit/FINAL_AUDIT.md`.
+
+### Phase 5 Finance Portal Status (2026-12-08)
+
+> Full evidence and design detail: [`audit/PHASE_5_FINANCE_PORTAL_REPORT.md`](audit/PHASE_5_FINANCE_PORTAL_REPORT.md).
+
+- **Implemented:** standalone `/finance` portal, financier registration/verification, farmer financial profiles, deterministic health scoring, consent scopes, expenses, applications, offers, loans, installments, analytics, reports, notifications, and `Microloan.sol`.
+- **Formula-based only:** no AI/ML, no predictive credit model, and no automatic approval/rejection. Scores are labeled prototype estimates.
+- **Verified revenue:** only blockchain-released crop sales count; pending/refunded/cancelled sales and mock or hashless sales are excluded.
+- **Tests:** 9/9 finance calculation unit tests, 16/16 backend unit tests, 28/28 Microloan contract tests, and 6/6 finance API integration tests pass; frontend production build passes with warnings only.
+- **Runtime:** native MongoDB `127.0.0.1:27017` and backend `http://127.0.0.1:5000` verified with `scripts/verify-phase5-runtime.js`: **133/133 checks passed**, covering the consent-to-offer-to-loan-to-repayment lifecycle, reports, notifications, RBAC, and chain/database consistency.
+- **Deployment:** all four contracts deployed on a fresh local Hardhat chain: SupplyChain `0x5FC8d32690cc91D4c39d9d3abcBD16989F875707`, MarketplaceEscrow `0x610178dA211FEF7D417bC0e6FeD39F05609AD788`, CropSaleSettlement `0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f`, Microloan `0x322813Fd9A801c5507c9de605d63CEA4f2CE6c44`.
+- **Historical evidence:** the original in-memory Hardhat state could not be recovered. Old chain-linked transactions, crop sales, and loans are marked historical/unverified and excluded from verified revenue; existing MongoDB records were preserved.
+- **Startup:** `npm run start:phase5` / `scripts/start-phase5-local.ps1` starts native MongoDB, Hardhat, deployments, backend, and frontend with hidden background processes and bounded health checks. No Docker. Full startup returned in 47 seconds; frontend served HTTP 200 on `http://127.0.0.1:3000`.
+- **Scope exclusions:** no real INR, no real lending, and no Sepolia deployment.
+
+### Phase 6 Automatic Crop-Sale Repayment Status (2026-12-08)
+
+> Full evidence: [`audit/PHASE_6_AUTOMATIC_REPAYMENT_REPORT.md`](audit/PHASE_6_AUTOMATIC_REPAYMENT_REPORT.md) and [`audit/phase6-runtime-evidence.json`](audit/phase6-runtime-evidence.json).
+
+- **Implemented:** farmers authorize a percentage of verified crop-sale proceeds to repay an active microloan. `CropSaleSettlement` auto-links eligible farmer sales, splits the released amount between the loan and the farmer, and calls `Microloan.repayFromSettlement`.
+- **On-chain safeguards:** settlement-only repayment, farmer authorization required, repayment capped at outstanding, interest applied first, seller must match the loan farmer, and duplicate repayment cannot double-apply.
+- **Backend:** verifies `SettlementRepaymentRecorded`, updates loan balances and installments, records an idempotent `LoanRepayment` ledger entry with source `Settlement`, and exposes repayment evidence in reports and the settlement UI.
+- **Tests:** 17/17 Phase 6 contract tests, 91/91 total contract tests, 16/16 backend unit tests, 1/1 Phase 6 reconciliation integration test, and 6/6 finance API integration tests.
+- **Runtime:** `scripts/verify-phase6-runtime.js` passed **40/40 checks** against the local chain and live backend, including offer `autoRepaymentBps = 2500`, farmer authorization, active-loan auto-linking, a `500000` wei repayment split from a `2000000` wei sale, `1500000` farmer remainder, loan/installment updates, repayment ledger idempotency, and Phase 5 regression **133/133**.
+- **Limitation:** one active loan per farmer; no real funds; backend verifies receipts/state on action rather than running a continuous event indexer.
+
+### Phase 7 Consumer QR Verification and Digital Product Passport Status (2026-12-08)
+
+> Full evidence: [`audit/PHASE_7_CONSUMER_PASSPORT_REPORT.md`](audit/PHASE_7_CONSUMER_PASSPORT_REPORT.md) and [`audit/phase7-runtime-evidence.json`](audit/phase7-runtime-evidence.json).
+
+- **Implemented:** public `/passport/:batchId` product passport, `/scan` landing page, canonical QR labels, scan warnings, uploaded quality references, moderated anonymous feedback, admin recalls with audit snapshots, aggregate scan analytics, and English/Tamil consumer UI.
+- **Verification states:** `verified`, `partially-verified`, `historical-unverified`, `invalid-inconsistent`, `unavailable`, and `off-chain`. The passport never shows success when chain evidence is unavailable.
+- **Privacy:** public responses omit farmer names, phone numbers, wallet addresses, finance/loan data, precise consumer location, raw IP addresses, and scan client hashes.
+- **Limits:** QR labels cannot prevent physical copying; uploaded quality evidence is not independent certification; Phase 9B now uses native local Kubo rather than mocked IPFS; feedback purchase verification is account/order-linked, not batch-specific; freshness is not an expiry or safety guarantee; the Phase 8 eco-summary is an off-chain record-based estimate, not a certification.
+- **Tests:** 10/10 passport service unit tests, 7/7 Phase 7 integration tests, and 52/52 Phase 7 runtime checks; full regression passes 91/91 contract tests, 36/36 backend unit tests, 33/33 backend integration tests, 40/40 Phase 6 runtime checks, and 133/133 Phase 5 runtime checks.
+- **Deployment:** no new contract. Phase 7 uses the deployed SupplyChain contract plus MongoDB collections for recalls, scans, feedback, and quality documents.
+
+### Phase 8 Environmental Sustainability and Consumer Eco-Passport Status (2026-12-10)
+
+> Full evidence: [`audit/PHASE_8_SUSTAINABILITY_REPORT.md`](audit/PHASE_8_SUSTAINABILITY_REPORT.md) and [`audit/phase8-runtime-evidence.json`](audit/phase8-runtime-evidence.json).
+
+- **Implemented:** versioned emission factors, activity records with data origins and evidence references, deterministic `kg CO2e` assessments, CSV/PDF reports, a `/sustainability` workspace, a public eco-summary inside the passport, and aggregate admin analytics.
+- **Methodology:** v1.0.0, record-based partial cradle-to-gate boundary, documented unit conversion and transport tonne-km, record-count coverage, and data-quality weighting (`measured`/`independently-verified` = 1, `estimated` = 0.5, `self-reported` = 0.25).
+- **Honesty controls:** records with missing, retired, or unit-incompatible factors are excluded from totals and listed as unaccounted; the public passport states no environmental score is claimed until a final assessment exists; disclaimers state the result is not a certification or full life-cycle assessment.
+- **Blockchain:** no contract change. The SHA-256 assessment hash is stored off-chain; the blockchain block reports `anchored: false` / `not-anchored`. Related supply-chain transaction hashes are shown for transparency only and are explicitly not independent verification of the environmental claim.
+- **Tests:** 10/10 sustainability unit tests, 45/45 Phase 8 runtime checks, 36/36 backend unit tests, 33/33 backend integration tests, 91/91 contract tests, and regressions Phase 5 133/133, Phase 6 40/40, Phase 7 52/52; frontend production build passes.
+- **Runtime sample:** batch `P8-mxhqe15h8hg6-o73t`, factor `runtime.energy.mxhqe15h8hg6` (`0.5 kg CO2e/kWh`), assessment `50 kg CO2e` at `50%` coverage (one unit-incompatible record excluded).
+
 ## ABSTRACT
 
-This project presents a **production-grade blockchain application** designed to revolutionize agricultural supply chain transparency. By leveraging Ethereum smart contracts, decentralized storage (IPFS), and real-time GPS tracking, the platform creates an immutable, transparent record of agricultural produce from farm to consumer.
+This project presents a **working local prototype** of a blockchain-based agricultural supply chain transparency platform. It combines Ethereum smart contracts, a Node.js/Express backend, MongoDB, and a React frontend. The prototype demonstrates batch creation, ownership transfer, quality records, status updates, QR-based lookup, and a local escrow flow.
 
 **Key Highlights:**
-- Implemented Ethereum Sepolia testnet integration with Solidity smart contracts
-- Real-time GPS tracking with 5+ status update stages
-- Role-based access control for 5 distinct actors (Farmer, Distributor, Transport, Retailer, Consumer)
-- IPFS integration for decentralized file storage
-- Comprehensive RESTful API with 25+ endpoints
-- Modern React.js frontend with animated dashboards
-- End-to-end payment processing with sequence validation
-- Public blockchain verification system
+- Solidity smart contracts tested on **local Hardhat**; Sepolia configuration exists but was not deployed
+- GPS coordinates recorded through manual status/location updates
+- Role-based access control for Farmer, Distributor, Transport, Retailer, Consumer, Seller, and Admin
+- IPFS integration point is **mocked**, not connected to Pinata/IPFS
+- REST API with **156 route declarations**
+- React.js frontend with role-specific dashboards
+- Local escrow flow with sequence validation and receipt verification
+- Read-only blockchain verification against the local chain when configured
 
 **Technology Stack:** Solidity, Hardhat, Ethers.js, Node.js, Express.js, MongoDB, React.js, Tailwind CSS
 
@@ -72,12 +135,12 @@ The agricultural supply chain is a critical component of global food security an
 
 This project addresses these challenges by creating a **Blockchain-Based Supply Chain Transparency Platform** that:
 
-1. **Records all transactions immutably** on Ethereum blockchain
-2. **Tracks produce in real-time** using GPS coordinates
-3. **Enables public verification** of batch authenticity
-4. **Automates payments** with strict sequence validation
+1. **Records selected batch events** on the local Hardhat chain when configured; most operational data remains off-chain in MongoDB
+2. **Records GPS coordinates** through consent-gated transport tracking with validation and privacy projections
+3. **Enables read-only verification** of batch authenticity against the local chain
+4. **Implements escrow and payment sequence validation** in the local prototype
 5. **Provides role-based dashboards** for all stakeholders
-6. **Integrates IPFS** for decentralized document storage
+6. **Provides native local Kubo IPFS storage** with CID/SHA-256 integrity checks
 7. **Generates QR codes** for easy consumer access
 
 The platform serves as a single source of truth for agricultural produce, creating accountability at every step of the supply chain.
@@ -100,13 +163,13 @@ The platform serves as a single source of truth for agricultural produce, creati
 6. Document all technical and business processes
 
 ### Technical Objectives
-1. Deploy smart contracts to Ethereum testnet with full functionality
-2. Implement GPS tracking with real-time status updates
-3. Integrate IPFS for decentralized storage
+1. Deploy smart contracts to local Hardhat with the implemented functionality; Sepolia deployment remains future work
+2. Implement GPS coordinate recording through manual status/location updates
+3. Provide a mocked IPFS integration point for decentralized storage
 4. Create role-based API endpoints with JWT authentication
-5. Develop animated React dashboards for 5 user roles
-6. Achieve payment processing with sequence validation
-7. Implement comprehensive error handling and logging
+5. Develop React dashboards for the implemented user roles
+6. Implement local escrow and payment sequence validation
+7. Implement error handling and request logging
 
 ## 1.3 Motivation
 
@@ -139,33 +202,34 @@ Current agricultural supply chains suffer from:
 
 The platform consists of three main layers:
 
-#### A. Blockchain Layer (Ethereum Sepolia)
-- **Smart Contract**: SupplyChain.sol (Solidity ^0.8.20)
-- **Capabilities**: 
+#### A. Blockchain Layer (Local Hardhat; Sepolia config present)
+- **Smart Contracts**: SupplyChain.sol and MarketplaceEscrow.sol (Solidity ^0.8.20)
+- **Capabilities**:
   - Role-based access control
   - Batch creation and ownership tracking
   - Status updates and delivery confirmation
   - Quality record storage
-  - Event emissions for all actions
-- **Gas Optimization**: Efficient storage and computation
-- **Security**: OpenZeppelin standards, no known vulnerabilities
+  - Event emissions for contract actions
+- **Gas Optimization**: Solidity optimizer enabled with 200 runs
+- **Security**: OpenZeppelin `ReentrancyGuard` and `Ownable`; no third-party security audit performed
 
 #### B. Backend Layer (Node.js + Express.js)
-- **API Server**: RESTful API with 25+ endpoints
+- **API Server**: RESTful API with **156 route declarations**
 - **Database**: MongoDB for off-chain data storage
 - **Services**:
   - Blockchain interaction via Ethers.js
-  - IPFS file storage integration
-  - QR code generation
+  - Mocked IPFS integration point
+  - QR code generation and canonical passport links
   - JWT authentication
-  - Email notifications
-- **Business Logic**: Complex workflows, sequence validation, payment processing
+  - Request logging
+  - Public passport verification, scan telemetry, moderated feedback, recalls, and aggregate analytics (Phase 7)
+- **Business Logic**: Workflow validation, escrow receipt verification, payment processing
 
 #### C. Frontend Layer (React.js)
 - **Dashboards**: 5 role-specific interfaces
 - **Features**:
-  - Real-time batch tracking
-  - GPS visualization on maps
+  - Batch tracking with manual refresh/polling
+  - GPS history display (no live map)
   - Payment workflows
   - QR scanning capability
   - Blockchain verification UI
@@ -175,7 +239,7 @@ The platform consists of three main layers:
 ### Key Workflows
 
 1. **Batch Creation**
-   - Farmer creates batch → IPFS upload → Smart contract recording → QR generation
+   - Farmer creates batch → mocked IPFS hash → Smart contract recording (when configured) → QR generation
    
 2. **Ownership Transfer**
    - Distributor receives batch → Blockchain transfer → Status update → Notification
@@ -204,6 +268,8 @@ The platform consists of three main layers:
 # 2. ANALYSIS AND DESIGN
 
 ## 2.1 Functional Requirements
+
+> These are design requirements, not claims of completion. The implemented subset is listed in the verified status block above. In particular, IPFS upload (FR2.2, FR6.2), real-time map tracking (FR4.4), Etherscan links (FR7.4), and CSV export (FR8.4) are not implemented as specified.
 
 ### User Authentication & Authorization
 - **FR1.1**: System shall support user registration with email and password
@@ -267,6 +333,8 @@ The platform consists of three main layers:
 
 ## 2.2 Non-Functional Requirements
 
+> These are design targets. Unless a value is marked as measured in `audit/FINAL_AUDIT.md`, it has not been benchmarked or independently verified.
+
 ### Performance
 - **NFR1.1**: API response time shall be < 500ms for 95% of requests
 - **NFR1.2**: Dashboard shall load within 2 seconds
@@ -274,7 +342,7 @@ The platform consists of three main layers:
 - **NFR1.4**: System shall support 1000+ concurrent users
 
 ### Security
-- **NFR2.1**: All passwords shall be hashed with bcrypt (≥12 rounds)
+- **NFR2.1**: All passwords shall be hashed with bcrypt (implemented at 10 rounds; target ≥10)
 - **NFR2.2**: All API endpoints (except public) shall require JWT authentication
 - **NFR2.3**: Sensitive data shall be encrypted at rest
 - **NFR2.4**: HTTPS shall be enforced in production
@@ -320,16 +388,16 @@ The platform consists of three main layers:
 │   BLOCKCHAIN     │◄────►│   BACKEND API    │◄────►│  FRONTEND    │
 │   (Ethereum)     │      │  (Express.js)    │      │  (React.js)  │
 │                  │      │                  │      │              │
-│  Smart Contract  │      │  REST Endpoints  │      │  5 Dashboards│
+│  Smart Contract  │      │  REST Endpoints  │      │  Dashboards  │
 │  Events          │      │  MongoDB         │      │  Components  │
-│  Verification    │      │  IPFS Service    │      │  Animations  │
-│  Role Control    │      │  QR Generation   │      │  Real-time UI│
+│  Verification    │      │  Mock IPFS       │      │  Animations  │
+│  Role Control    │      │  QR Generation   │      │  Polling UI  │
 └──────────────────┘      └──────────────────┘      └──────────────┘
         │                         │                         │
         ▼                         ▼                         ▼
 ┌──────────────────┐      ┌──────────────────┐      ┌──────────────┐
-│ Sepolia Testnet  │      │  MongoDB Atlas   │      │  127.0.0.1   │
-│ Etherscan        │      │  Pinata (IPFS)   │      │  :3000       │
+│ Local Hardhat    │      │  Local MongoDB   │      │  127.0.0.1   │
+│ chainId 31337    │      │  (or memory)     │      │  :3000       │
 └──────────────────┘      └──────────────────┘      └──────────────┘
 ```
 
@@ -352,11 +420,11 @@ The platform consists of three main layers:
    - IPFS client for file storage
    - Smart contract interaction via Ethers.js
 
-4. **Infrastructure Layer**
-   - Ethereum Sepolia testnet
-   - MongoDB Atlas database
-   - Pinata IPFS service
-   - AWS/hosting provider
+4. **Infrastructure Layer (as deployed)**
+   - Local Hardhat node (`chainId 31337`)
+   - Local MongoDB 7.0.24
+   - Mocked IPFS service
+   - Localhost hosting only
 
 ### Data Flow Architecture
 
@@ -379,8 +447,8 @@ Backend Controller
 Business Logic Service
     │
     ├─► Database Query/Update (MongoDB)
-    ├─► Blockchain Call (Ethers.js)
-    ├─► IPFS Upload/Retrieve
+    ├─► Blockchain Call (Ethers.js, when configured)
+    ├─► Mock IPFS hash generation (no upload/retrieve)
     ▼
 Response Processing
     │
@@ -417,7 +485,8 @@ UI Render with Results
 │  ├──────────────────────┤  ├──────────────────────┤ │
 │  │ ○ Register/Login     │  │ ○ Register/Login     │ │
 │  │ ○ Create Batch       │  │ ○ Accept Batch       │ │
-│  │ ○ Upload to IPFS     │  │ ○ Transfer to Trans. │ │
+│  │ ○ Attach image       │  │ ○ Transfer to Trans. │ │
+│  │   (mock IPFS hash)   │  │                      │ │
 │  │ ○ View Batches       │  │ ○ View Statistics    │ │
 │  │ ○ Generate QR Code   │  │ ○ View Payments      │ │
 │  │                      │  │ ○ Track GPS          │ │
@@ -430,7 +499,7 @@ UI Render with Results
 │  │ ○ Update Status      │  │ ○ Quality Check      │ │
 │  │ ○ Record GPS         │  │ ○ Make Payment       │ │
 │  │ ○ Confirm Delivery   │  │ ○ Track Orders       │ │
-│  │ ○ Upload Proof       │  │ ○ Export Reports     │ │
+│  │ ○ Upload Proof       │  │ ○ View Orders        │ │
 │  │                      │  │                      │ │
 │  └──────────────────────┘  └──────────────────────┘ │
 │                                                       │
@@ -453,28 +522,24 @@ UI Render with Results
 ### Sequence 1: Batch Creation Flow
 
 ```
-Farmer          Frontend        Backend         Smart Contract    IPFS
+Farmer          Frontend        Backend         Smart Contract    Mock IPFS
   │                 │              │                  │            │
   │ 1. Fill Form    │              │                  │            │
   ├────────────────►│              │                  │            │
   │                 │              │                  │            │
   │            2. Upload Image     │                  │            │
   │                 ├─────────────►│                  │            │
-  │                 │              ├─────────────────►│ Upload     │
-  │                 │              │                  ├───────────►│
+  │                 │              ├─ Generate mock hash            │
+  │                 │              │◄─ Qm... string   │            │
   │                 │              │                  │            │
-  │                 │              │◄─────────────────┤ Hash       │
-  │                 │              │◄───────────────────────────────┤
-  │                 │              │                  │            │
-  │            3. Create on Chain  │                  │            │
-  │                 ├─────────────►│                  │            │
-  │                 │              ├─ Verify Auth ──►│            │
-  │                 │              ├─ Create Batch  │            │
+  │            3. Create Batch     │                  │            │
+  │                 ├─────────────►│ Verify JWT/Role  │            │
+  │                 │              ├─ Create Batch ─►│ (if configured)
   │                 │              │                  ├─ Event    │
-  │                 │              │◄─ TX Hash ──────┤            │
+  │                 │              │◄─ TX Hash ──────┤ (or dev-mock)
   │                 │              │                  │            │
   │            4. Save to DB       │                  │            │
-  │                 ├─────────────►│ (with TX hash)   │            │
+  │                 ├─────────────►│ (with hash/tx)   │            │
   │                 │              │                  │            │
   │            5. Success Response │                  │            │
   │                 │◄─────────────┤                  │            │
@@ -612,7 +677,7 @@ Transport       Frontend        Backend         Smart Contract    MongoDB
 
 **2. Batch Controller** (`batchController.js`)
 - `createBatch(batchId, productName, quantity, unit, price, metadata)` 
-  - Upload image to IPFS
+  - Generate a mocked IPFS hash (no real upload)
   - Generate QR code
   - Call blockchain createBatch()
   - Save to MongoDB
@@ -634,14 +699,14 @@ Transport       Frontend        Backend         Smart Contract    MongoDB
 
 - `confirmDelivery(batchId, recipientName, signature, notes, proofImage)`
   - Verify transport role
-  - Call blockchain confirmDelivery()
-  - Upload proof to IPFS
+  - Call blockchain updateStatus('Delivered') (not `confirmDelivery`)
+  - Store a mocked proof reference
   - Record proofAt timestamp
   - Mark batch as Delivered
 
 - `recordQuality(batchId, grading, qualityReport, certifications)`
-  - Call blockchain recordQuality()
-  - Upload report to IPFS
+  - Call blockchain recordQuality() when configured
+  - Store a mocked report reference
   - Store qualityRecords
 
 - `getAllBatches()` → Return paginated batch list with filters
@@ -663,21 +728,21 @@ Transport       Frontend        Backend         Smart Contract    MongoDB
   - Emit status history entry
 
 - `getPaymentHistory()` → Return transactions for current user role
-- `exportPaymentsCSV()` → Generate CSV report
+- `exportPaymentsCSV()` → **Not implemented**
 
 **4. User Controller** (`userController.js`)
 - `getProfile()` → Return current user profile
 - `updateProfile(name, phoneNumber, organization, etc.)` → Update user data
-- `getAllUsers()` → Admin only
+- `getAllUsers()` → Controller exists; **no mounted route**
 - `getUsersByRole(role)` → Return all users with specific role (for role dropdowns)
-- `getUser(userId)` → Return user by ID
+- `getUserByWallet(wallet)` → Return user by wallet address
 
 **5. Blockchain Controller** (`blockchainController.js`)
 - `verifyBatch(batchId)` ← PUBLIC endpoint
   - Query MongoDB
-  - Call smart contract getBatch()
-  - Return combined data + verification status
-  - Show Etherscan link
+   - Call smart contract getBatch()
+   - Return combined data + verification status
+   - Return an explorer link only when a real network is configured; no Sepolia link exists
 
 - `getTransactionDetails(txHash)` ← PUBLIC endpoint
   - Decode transaction
@@ -697,7 +762,7 @@ Transport       Frontend        Backend         Smart Contract    MongoDB
 ```typescript
 class BlockchainService {
   // Initialize connection
-  async initialize() → Connect to Sepolia via Infura
+  async initialize() → Connect to configured RPC (local Hardhat by default)
 
   // Batch operations
   async createBatch(batchId, ipfsHash) → Call contract + return txHash
@@ -720,9 +785,9 @@ class BlockchainService {
 **2. IPFS Service** (`ipfsService.js`)
 ```typescript
 class IPFSService {
-  async uploadFile(fileBuffer, fileName) → Upload to Pinata → return hash
-  async uploadJSON(data) → Upload batch metadata → return hash
-  async retrieveFile(hash) → Download file from IPFS → return buffer
+  async uploadFile(fileBuffer, fileName) → Return random mock Qm... string (no upload)
+  async uploadJSON(data) → Return random mock Qm... string (no upload)
+  async retrieveFile(hash) → Return mock metadata; no IPFS download
 }
 ```
 
@@ -791,17 +856,17 @@ class QRService {
 - **Sections**:
   - Create Batch Form (product, quantity, harvest date, location)
   - Image Upload with Preview
-  - IPFS Upload Progress
+  - Mock IPFS hash display (no upload progress)
   - Generated QR Code Display
-  - Blockchain TX Hash Confirmation
+  - Blockchain TX Hash Confirmation (when configured)
   - My Batches List with Filters
-  - Payment History Table with CSV Export
+  - Payment History Table (no CSV export)
   - Batch Details Modal
 
 - **Key Features**:
-  - Real-time validation
+  - Immediate client-side form validation
   - QR code download capability
-  - Transaction explorer link
+  - No explorer link (no Sepolia deployment)
   - Statistics card (total batches, completed, pending)
 
 **2. Distributor Dashboard** (`DistributorDashboard.js`)
@@ -811,7 +876,7 @@ class QRService {
   - Batch transfer to Transport
   - Payment history ledger
   - My transferred batches list
-  - GPS tracking panel (real-time map)
+  - GPS history panel (no live map)
   - Statistics (accepted, completed)
 
 - **Key Features**:
@@ -823,7 +888,7 @@ class QRService {
 
 **3. Transport Dashboard** (`TransportDashboard.js` - 1600+ lines)
 - **Sections**:
-  - Real-time Statistics (4 cards)
+  - Statistics (4 cards, refreshed on load)
     - Assigned batches count
     - In transit count
     - Delivered count
@@ -840,8 +905,8 @@ class QRService {
     - 4 stages selectable (Picked Up, In Transit, Reached Destination, Delivered)
     - GPS coordinates input
     - Location/notes text field
-    - Real-time validation
-    - Blockchain TX trigger
+    - Client-side validation
+    - Local-chain TX when configured (or `dev-mock-*`)
     - Success notification with TX hash
   
   - Delivery Confirmation Modal
@@ -850,24 +915,24 @@ class QRService {
     - Delivery notes
     - Proof image upload
     - File size validation
-    - IPFS upload progress
-    - Blockchain TX confirmation
+    - Mock proof hash (no IPFS upload progress)
+    - Blockchain TX confirmation when configured
   
   - Blockchain Verification Panel
     - Recent transactions list
-    - Etherscan links for each TX
-    - Network info (gas price, block number)
-    - Confirmation counter
-  
-  - Payment Ledger (Real-time)
+    - No Etherscan links (no Sepolia deployment)
+    - Network info if available (not guaranteed)
+    - Confirmation counter if available
+
+  - Payment Ledger
     - Batch ID, Amount, Payer, Method, TX ID
-    - CSV export functionality
+    - No CSV export
     - Date range filter
     - Payment status filter
 
 - **Key Features**:
-  - Real-time GPS updates
-  - Interactive map integration
+  - GPS history from manual updates
+  - No interactive map integration
   - Transaction confirmation UI
   - Loading states during blockchain calls
   - Toast notifications for errors/success
@@ -901,21 +966,21 @@ class QRService {
   - Transport timeline with GPS
   - Quality records display
   - Blockchain verification section
-  - Transaction hash with Etherscan link
+  - Transaction hash (no Etherscan link)
   - Public data display (no auth required)
 
 #### Key Components
 
 **1. BlockchainBadge Component**
-- Shows "✓ Verified on Blockchain" with checkmark
-- Displays TX hash (clickable to Etherscan)
-- Shows confirmation count
-- Updates in real-time
+- Shows "Verified on Blockchain" with checkmark when data exists
+- Displays TX hash (not clickable to Etherscan)
+- Shows confirmation count if available
+- Refreshes on load; no live subscription
 
 **2. TransactionHashDisplay Component**
 - Shows TX hash in mono font
 - Copy to clipboard button
-- "View on Etherscan" link
+- No Etherscan link
 - Loading state when pending
 
 **3. BlockchainVerification Component**
@@ -992,18 +1057,19 @@ class QRService {
 1. **Transaction Signing**
    ```
    User Action → Backend API → Ethers.js Contract Instance
-   → Sign Transaction (with private key)
-   → Send to Sepolia → Blockchain Confirmation
-   → Save TX hash to MongoDB
+   → Sign Transaction (with backend env key)
+   → Send to configured chain (local Hardhat in this prototype)
+   → Blockchain Confirmation
+   → Save TX hash to MongoDB when configured; otherwise save a `dev-mock-*` hash
    ```
 
 2. **Event Emission**
    ```
    Smart Contract Function Execution
    → Emit Event (e.g., StatusUpdated)
-   → Event logged to blockchain
-   → Backend retrieves event logs via ethers.Contract.on()
-   → Events viewable on Etherscan
+   → Event logged to the local chain
+   → Backend verifies escrow receipt logs; no contract.on() listener/indexer
+   → Events are not exposed through an Etherscan link in this prototype
    ```
 
 3. **Verification**
@@ -1036,11 +1102,11 @@ batch.gpsTracking = [
 ]
 ```
 
-**Real-Time Updates**:
-- Transport updates location every 15 minutes (configurable)
-- Each update calls blockchain updateStatus()
-- Frontend polls every 5 seconds for new GPS data
-- Map updates with animation from old → new location
+**Location Updates**:
+- Transport submits location manually through the API
+- Each update can call blockchain updateStatus() when configured
+- There is no 15-minute scheduler and no WebSocket feed
+- Frontend displays the recorded coordinates; real-time map animation is not implemented
 
 ### QR Code Generation
 
@@ -1060,22 +1126,23 @@ batch.gpsTracking = [
    - Shows journey, farmer info, blockchain verification
 ```
 
-### IPFS Integration
+### IPFS Integration — Native Local Kubo (Phase 9B)
 
-**Uploads Handled**:
+**Uploads**:
 1. Batch creation image
 2. Delivery proof photo
 3. Quality reports with attachments
-4. Certifications documents
+4. Certification/evidence documents
 
-**Process**:
+**Actual process**:
 ```
 File → Frontend → Backend (multipart/form-data)
-→ Pinata API (ipfs-http-client)
-→ Returns IPFS hash
-→ Stored in MongoDB
-→ Can be retrieved via IPFS gateway or Pinata API
+→ Native local Kubo add/pin → real CID + SHA-256
+→ Stored in MongoDB with visibility metadata
+→ Retrievable through local gateway/API with integrity checks
 ```
+
+Local Kubo is not a hosted, redundant, or permanence service; CIDs are real but availability depends on the local node and pinning policy.
 
 ## 3.3 Tools Used
 
@@ -1091,73 +1158,73 @@ File → Frontend → Backend (multipart/form-data)
 ### Blockchain Tools
 | Tool | Purpose | Version |
 |------|---------|---------|
-| **Hardhat** | Smart contract development | 2.17+ |
-| **Ethers.js** | Blockchain interaction | 6.x |
+| **Hardhat** | Smart contract development | 2.29.1 |
+| **Ethers.js** | Blockchain interaction | 6.17.0 |
 | **Solidity** | Smart contract language | ^0.8.20 |
-| **OpenZeppelin** | Security libraries | 4.9+ |
-| **Infura** | Ethereum RPC provider | Latest |
-| **Etherscan** | Blockchain explorer | Web-based |
+| **OpenZeppelin** | Security libraries | 5.6.1 |
+| **Infura** | Ethereum RPC provider | Configured but not used (no Sepolia deployment) |
+| **Etherscan** | Blockchain explorer | Not used (no Sepolia deployment) |
 
 ### Backend Tools
 | Tool | Purpose | Version |
 |------|---------|---------|
-| **Node.js** | Runtime environment | 18.x+ |
-| **Express.js** | Web framework | 4.18+ |
-| **MongoDB** | NoSQL database | Atlas cloud |
-| **Mongoose** | ODM for MongoDB | 7.x+ |
-| **JWT** | Token authentication | jsonwebtoken 9.x |
+| **Node.js** | Runtime environment | 22.18.0 |
+| **Express.js** | Web framework | 4.22.3 |
+| **MongoDB** | NoSQL database | 7.0.24 local/test |
+| **Mongoose** | ODM for MongoDB | 8.24.5 |
+| **JWT** | Token authentication | jsonwebtoken 9.0.3 |
 | **bcryptjs** | Password hashing | 2.4.3 |
-| **Razorpay SDK** | Payment gateway | 2.9.4 |
-| **IPFS Client** | Pinata integration | ipfs-http-client 60.x |
-| **QRCode** | QR generation | 1.5.3 |
-| **Nodemon** | Auto-restart on changes | Latest |
+| **Razorpay SDK** | Payment gateway | 2.9.8 |
+| **IPFS Client** | IPFS integration point | 60.0.1 installed; disabled/mocked |
+| **QRCode** | QR generation | 1.5.4 |
+| **Nodemon** | Auto-restart on changes | Development only |
 
 ### Frontend Tools
 | Tool | Purpose | Version |
 |------|---------|---------|
-| **React** | UI library | 18.2 |
-| **React Router** | Client-side routing | 6.x |
-| **Axios** | HTTP client | Latest |
+| **React** | UI library | 18.3.1 |
+| **React Router** | Client-side routing | 6.30.6 |
+| **Axios** | HTTP client | 1.20.0 |
 | **Tailwind CSS** | Styling framework | 3.x |
-| **Framer Motion** | Animations | Latest |
-| **Lucide React** | Icon library | Latest |
-| **Chart.js** | Data visualization | 3.x |
-| **React QR Code** | QR code display | Latest |
-| **Google Maps SDK** | Map integration | Latest |
+| **Framer Motion** | Animations | 10.18.0 |
+| **Lucide React** | Icon library | 0.303.0 |
+| **Chart.js** | Data visualization | 4.5.1 |
+| **React QR Code** | QR code display | Installed |
+| **Google Maps SDK** | Map integration | Not implemented |
 
 ### DevOps & Deployment
 | Tool | Purpose |
 |------|---------|
-| **AWS** | Hosting infrastructure |
-| **GitHub Actions** | CI/CD pipeline |
-| **Docker** | Containerization (future) |
-| **nginx** | Reverse proxy |
-| **PM2** | Process management |
+| **AWS** | Not configured |
+| **GitHub Actions** | Not configured |
+| **Docker** | Not implemented |
+| **nginx** | Not configured |
+| **PM2** | Not configured |
 
 ## 3.4 Technology Stack
 
 ### Frontend Stack
 ```
-React 18.2
+React 18.3.1
 ├── Routing: React Router v6
 ├── State: Context API
 ├── Styling: Tailwind CSS
 ├── Animations: Framer Motion
 ├── Icons: Lucide React
-├── Charts: Chart.js
+├── Charts: Chart.js 4.5.1
 ├── QR Display: react-qr-code
 └── HTTP: Axios
 ```
 
 ### Backend Stack
 ```
-Node.js (18+)
-├── Framework: Express.js
-├── Database: MongoDB (Atlas)
-├── ODM: Mongoose
-├── Authentication: JWT + bcryptjs
-├── Blockchain: Ethers.js v6
-├── File Storage: Pinata IPFS
+Node.js 22.18.0
+├── Framework: Express.js 4.22.3
+├── Database: MongoDB 7.0.24 (local/test)
+├── ODM: Mongoose 8.24.5
+├── Authentication: JWT + bcryptjs (10 rounds)
+├── Blockchain: Ethers.js 6.17.0
+├── File Storage: Mocked IPFS integration point
 ├── QR Generation: qrcode npm
 ├── Payments: Razorpay SDK
 └── Security: Helmet, CORS, Rate Limiting
@@ -1165,13 +1232,13 @@ Node.js (18+)
 
 ### Blockchain Stack
 ```
-Ethereum (Sepolia Testnet)
+Ethereum (local Hardhat; Sepolia config present but not deployed)
 ├── Smart Contract: Solidity ^0.8.20
-├── Development: Hardhat
-├── Libraries: OpenZeppelin
-├── Client: Ethers.js v6
-├── RPC Provider: Infura
-└── Explorer: Etherscan API
+├── Development: Hardhat 2.29.1
+├── Libraries: OpenZeppelin 5.6.1
+├── Client: Ethers.js 6.17.0
+├── RPC Provider: local Hardhat / optional Infura config
+└── Explorer: not used for Sepolia
 ```
 
 ### Database Schema
@@ -1205,7 +1272,7 @@ MongoDB
 **React Ecosystem**:
 - **react**: Core UI library for component-based architecture
 - **react-router-dom**: Client-side routing with protected routes
-- **react-router-private-route**: HOC for role-based route protection
+- **react-router-private-route**: Not used; route protection is implemented in application code
 
 **Styling & Animation**:
 - **tailwindcss**: Utility-first CSS framework for responsive design
@@ -1238,13 +1305,13 @@ MongoDB
 - **mongoose**: Schema-based MongoDB ODM with validation
 
 **Authentication & Security**:
-- **bcryptjs**: Password hashing (12 rounds)
+- **bcryptjs**: Password hashing (10 rounds)
 - **jsonwebtoken**: JWT token generation and verification
 - **dotenv**: Environment variable management
 
 **Blockchain & Storage**:
 - **ethers**: Ethereum interaction and contract calls
-- **ipfs-http-client**: Pinata IPFS upload/retrieval
+- **ipfs-http-client**: Used with native local Kubo for add/pin/retrieve
 - **qrcode**: QR code generation
 
 **Payments**:
@@ -1262,12 +1329,12 @@ MongoDB
 - **hardhat**: Development environment and testing framework
 - **@nomicfoundation/hardhat-toolbox**: Toolbox of common plugins
 - **@openzeppelin/contracts**: Audited smart contract implementations
-- **@openzeppelin/hardhat-upgrades**: Upgrade proxy patterns
+- **@openzeppelin/hardhat-upgrades**: Not used; contracts are not upgradeable
 
 **Version**:
 - **Solidity ^0.8.20**: Latest stable version with:
   - Fixed-size arrays
-  - Custom errors for gas optimization
+  - `require`-string validation (no custom errors)
   - Safer overflow/underflow handling
 
 ---
@@ -1279,348 +1346,192 @@ MongoDB
 ### Unit Testing
 
 **Blockchain Smart Contract Tests**:
-```javascript
-// Test Cases
-✓ Contract deploys successfully
-✓ Roles assigned correctly
-✓ Batch creation records on-chain
-✓ Batch transfers update ownership
-✓ Status updates emit events correctly
-✓ Delivery confirmation works
-✓ Quality records stored
-✓ Batch history tracks all transfers
-✓ Events carry correct parameters
-
-// Run Command: npx hardhat test
-// Expected: 9 passing in ~2 seconds
+```text
+Implemented: blockchain/test/
+Run: npx hardhat test
+Result: 103 passing across 6 suites
 ```
 
 **Backend API Tests**:
-- Authentication endpoints: Register, login, profile
-- Batch endpoints: Create, transfer, update status
-- Payment endpoints: Order creation, verification
-- Blockchain verification: Public endpoints
-- Error handling: Invalid inputs, unauthorized access
+- Backend unit suite: 76/76 passing across 9 suites.
+- Backend integration suites: 33/33 passing across 5 suites.
+- Run unit: `npx jest tests/unit --runInBand --forceExit`
+- Run integration: `npx jest --config jest.integration.config.js --runInBand --forceExit`
 
 **Frontend Component Tests**:
-- Form submission and validation
-- State updates on user actions
-- Component rendering with different props
-- Error toast displays
-- Loading states during API calls
+- No frontend unit suite exists.
+- No React Testing Library, Jest component tests, or browser E2E tests are configured.
+- Phase 7 frontend verification is HTTP route and bundle based.
 
 ### Integration Testing
 
-**End-to-End Flow Tests**:
-1. **Batch Creation to Delivery**:
-   - Farmer creates batch → Distributor accepts → Transport picks up → Delivery confirmed
-   - ✅ All blockchain transactions recorded
-   - ✅ GPS coordinates stored
-   - ✅ Status transitions correct
-   - ✅ Payment states update properly
+**Implemented suites**: 5 backend integration suites, 33/33 passing using `mongodb-memory-server` and isolated Hardhat networks.
 
-2. **Payment Processing Flow**:
-   - Create order → Verify on frontend → Confirmation → Database update
-   - ✅ Sequence validation enforced
-   - ✅ Payment method recorded
-   - ✅ History entry created
-   - ✅ Dashboard updated in real-time
+- `escrow.e2e.js` — 12/12 marketplace escrow.
+- `supplyChain.e2e.js` — 7/7 Phase 3 supply-chain lifecycle.
+- `passport.e2e.js` — 7/7 Phase 7 public passport, privacy, scans, labels, quality, feedback, recalls, and analytics.
+- `finance.e2e.js` — 6/6 Phase 5 finance API.
+- `phase6Settlement.e2e.js` — 1/1 Phase 6 reconciliation and idempotency.
 
-3. **Consumer Verification**:
-   - Scan QR or enter ID → Blockchain lookup → Display journey
-   - ✅ All batch data accessible
-   - ✅ TX hashes verified
-   - ✅ Farmer info shown
-   - ✅ Complete transparency achieved
+**Not implemented**:
+- No frontend/browser E2E test exists (Playwright/Puppeteer/Selenium not installed).
+- No live browser Geolocation/Web Speech E2E test exists; Phase 9 tracking/voice is covered by API/runtime checks.
 
-### Automated Test Script
-
-**Payment Flow Test** (`scripts/run-payment-flow-test.ps1`):
-```powershell
-# Comprehensive E2E test simulating:
-- User registration (4 roles)
-- User login
-- Batch creation
-- Farmer payment order + verification
-- Transport payment order + verification
-- Distributor payment order + verification
-- Final status verification
-
-# Expected Output (JSON Matrix):
-{
-  "health_api": "✅ ok",
-  "register_farmer": "✅ ok",
-  "register_distributor": "✅ ok",
-  "register_transport": "✅ ok",
-  "register_retailer": "✅ ok",
-  "login_farmer": "✅ ok",
-  "login_distributor": "✅ ok",
-  "login_retailer": "✅ ok",
-  "lookup_transport_user": "✅ ok",
-  "create_batch_farmer": "✅ ok",
-  "pay_farmer_order": "✅ ok",
-  "pay_farmer_verify": "✅ ok",
-  "transfer_to_transport": "✅ ok",
-  "pay_transport_order": "✅ ok",
-  "pay_transport_verify": "✅ ok",
-  "pay_distributor_order_by_retailer": "✅ ok",
-  "pay_distributor_verify_by_retailer": "✅ ok",
-  "final_batch_status": "✅ Completed"
-}
-```
+**Manual API flow script**: `scripts/run-payment-flow-test.ps1` exists and defines 18 steps (health, 4 registrations, 3 logins, transport lookup, batch creation, 3 payment order/verify pairs, transfer, final status). It was **not executed during this audit**, so its result is `NOT AVAILABLE`; no passing 18/18 artifact exists.
 
 ## 4.2 Test Results
 
 ### Smart Contract Testing Results
 
-```
-✅ SupplyChain Contract Tests
-  ✅ Deployment
-  ✅ Role Assignment
-  ✅ Batch Creation
-  ✅ Batch Transfer
-  ✅ Status Updates
-  ✅ Delivery Confirmation
-  ✅ Quality Records
-  ✅ Event Emissions
-  ✅ Access Control
-
-  Tests Passed: 9/9 (100%)
-  Avg Gas Used: ~450,000 per transaction
-  Execution Time: 2.3 seconds
+```text
+Implemented suites: blockchain/test/
+  SupplyChain.test.js                15 passing
+  MarketplaceEscrow.test.js          11 passing
+  CropSaleSettlement.test.js         20 passing
+  Microloan.test.js                  28 passing
+  Phase6AutomaticRepayment.test.js   17 passing
+  EvidenceRegistry.test.js           12 passing
+Total: 103 passing
+Gas values are measured separately in audit/gas-results.json.
 ```
 
 ### Backend API Testing Results
 
-```
-✅ Authentication Tests
-  ✅ POST /api/auth/register: 200 OK
-  ✅ POST /api/auth/login: 200 OK + JWT Token
-  ✅ GET /api/auth/me: 200 OK (with valid token)
-  ✅ Invalid credentials: 401 Unauthorized
-  ✅ Missing fields: 400 Bad Request
+```text
+Backend unit suites: backend/tests/unit/
+Result: 76/76 passing across 9 suites (includes Phase 9 tracking, voice, passport, and sustainability tests)
 
-✅ Batch Management Tests
-  ✅ POST /api/batch/create: 201 Created
-  ✅ GET /api/batch/all: 200 OK with pagination
-  ✅ GET /api/batch/:id: 200 OK
-  ✅ POST /api/batch/transfer: 200 OK + TX hash
-  ✅ Invalid batch ID: 404 Not Found
-  ✅ Unauthorized user: 403 Forbidden
-
-✅ Payment Processing Tests
-  ✅ POST /api/batch/payment/order: 200 OK
-  ✅ POST /api/batch/payment/verify: 200 OK
-  ✅ Payment sequence validation: 400 Bad Request (when prerequisites missing)
-  ✅ Invalid role: 403 Forbidden
-  ✅ Duplicate payment: 400 Bad Request
-
-✅ Blockchain Verification Tests (PUBLIC)
-  ✅ GET /api/blockchain/verify/:batchId: 200 OK
-  ✅ GET /api/blockchain/transaction/:txHash: 200 OK
-  ✅ GET /api/blockchain/network: 200 OK
-  ✅ Invalid batch ID: 404 Not Found
-
-✅ Performance Tests
-  ✅ API response time: 150-300ms (< 500ms target)
-  ✅ Concurrent users: 100+ simultaneously
-  ✅ Database queries: 50-100ms
-  ✅ Blockchain calls: 3-8 seconds (network dependent)
-
-Tests Passed: 25+/25+ (100%)
-API Uptime: 99.8%
+Backend integration suites: backend/tests/integration/
+Result: 33/33 passing across 5 suites
+Environment: mongodb-memory-server + isolated Hardhat networks
 ```
 
 ### Frontend Testing Results
 
-```
-✅ Component Rendering
-  ✅ Login page loads in < 1 second
-  ✅ Farmer dashboard renders completely
-  ✅ Transport dashboard with 1600+ lines loads
-  ✅ All animations execute smoothly (60 FPS)
-  ✅ QR codes generate correctly
-  ✅ Map components load and update
-
-✅ Form Validation
-  ✅ Email format validation working
-  ✅ Required field checks passing
-  ✅ Password strength validation active
-  ✅ File upload size validation enforced
-
-✅ State Management
-  ✅ Auth context updated on login
-  ✅ Batch data persisted across pages
-  ✅ Real-time GPS updates showing
-  ✅ Payment status reflects in UI immediately
-
-✅ Real-Time Features
-  ✅ GPS updates every 5 seconds ✓
-  ✅ Payment confirmations instant ✓
-  ✅ Blockchain TX confirmations tracked ✓
-  ✅ Toast notifications system working ✓
-
-Tests Passed: 40+/40+ (100%)
-Build Size: 3.2MB (minified + gzipped)
-Lighthouse Score: 92/100 (Performance)
+```text
+No frontend unit suite exists.
+Frontend production build passes with 13 hook-dependency warnings only.
+Development server serves /scan, /passport/:batchId, and /dashboard/admin/passport with HTTP 200.
+The current development bundle contains the Phase 7 screens.
+No browser E2E runner is installed.
 ```
 
 ### End-to-End Flow Test Results
 
-```
-✅ Complete Payment Flow Test
-  Timestamp: 2026-04-08T06:02:22.417Z
-  
-  Step-by-Step Results:
-  ✅ health_api: Server online
-  ✅ register_farmer: User created
-  ✅ register_distributor: User created
-  ✅ register_transport: User created
-  ✅ register_retailer: User created
-  ✅ login_farmer: JWT issued
-  ✅ login_distributor: JWT issued
-  ✅ login_retailer: JWT issued
-  ✅ lookup_transport: Wallet resolved
-  ✅ create_batch_farmer: Batch created
-  ✅ pay_farmer_order: Order mock_1775628422671
-  ✅ pay_farmer_verify: Payment verified
-  ✅ transfer_to_transport: Batch transferred
-  ✅ pay_transport_order: Order mock_1775628423601
-  ✅ pay_transport_verify: Payment verified
-  ✅ pay_distributor_order_by_retailer: Order mock_1775628424161
-  ✅ pay_distributor_verify_by_retailer: Payment verified
-  ✅ final_batch_status: 
-     - Batch ID: BATCH-PAY-1775628416
-     - Farmer Payment: ✅ Paid
-     - Transport Payment: ✅ Paid
-     - Distributor Payment: ✅ Paid
-     - Final Status: ✅ Completed
+```text
+Implemented: 5 backend integration suites
+Result: 33/33 passing
+Environment: mongodb-memory-server + isolated Hardhat networks
 
-  Overall Result: ✅ 100% PASS (18/18 steps successful)
-  Execution Time: 8.2 seconds
-  Test Environment: localhost with mock blockchain
+Live runtime verifiers:
+  Phase 4: 65/65
+  Phase 5: 133/133
+  Phase 6: 40/40
+  Phase 7: 52/52
+  Phase 8: 45/45
+  Phase 9: 15/15 consolidated, 62/62 evidence, 36/36 tracking/voice
+
+`scripts/run-payment-flow-test.ps1` defines 18 steps but was not run during this audit (result `NOT AVAILABLE`). There is no 40+ frontend test suite and no browser E2E suite.
 ```
 
 ## 4.3 System Verification
 
 ### Blockchain Verification
 
-**On-Chain Data Verification**:
-```
-Batch: BATCH-2026-001
-├── Farmer Address: 0x1234567890123456789012345678901234567890
-├── Creation Block: 1047329
-├── Creation TX Hash: 0xabc123def456...
-├── Events Emitted:
-│   ├── BatchCreated: ✅
-│   ├── BatchTransferred: ✅
-│   ├── StatusUpdated (x4): ✅
-│   ├── BatchDelivered: ✅
-│   └── QualityRecorded: ✅
-├── Current Owner: 0xfedcba0987654321fedcba0987654321fedcba09
-├── Final Status: "Completed"
-└── Quality Records: 2
+No Sepolia verification exists. The only known on-chain evidence is local Hardhat:
 
-✅ Verification Result: AUTHENTIC
-   - Data matches blockchain immutably
-   - All events recorded correctly
-   - Ownership chain verified
-   - Timestamps chronologically ordered
+```text
+SupplyChain deploy
+  tx:   0xe3b21d4e3d33b654bfbe72ef919a5bb63209a92e88884231324790c4ea8475e1
+  block: 1
+  gas:   2,397,030
+  source: hardhat-node.log:100
+
+createBatch("BATCH-TEST-001", "QmTestHash123456789")
+  tx:   0x40a8a52d1f652b8f930b8e8697bf87bf20c8119c0829192d7742e0f885e6440f
+  block: 6
+  gas:   319,107
+  source: hardhat-node.log:205
+
+MarketplaceEscrow deploy
+  tx:   0x34f8dbc28961e4139fe43f4f70a658071bb41bf595da2c671f4a5232eb9a5dcd
+  block: 7
+  gas:   1,297,185
+  source: hardhat-node.log:269
 ```
+
+The earlier `BATCH-2026-001` block was illustrative, not a recorded transaction.
 
 ### Data Integrity Verification
 
-```
-MongoDB vs Blockchain Comparison:
-├── Batch ID: ✅ Matches
-├── Farmer Address: ✅ Matches
-├── IPFS Hash: ✅ Matches
-├── Transfer Count: ✅ Matches (5)
-├── Status Updates: ✅ All recorded
-├── Timestamps: ✅ Synchronized
-└── Quality Records: ✅ Count verified
+Runtime verifiers compare MongoDB records with the deployed local chain for settlement, Microloan, and passport flows. In addition:
 
-Result: ✅ 100% DATA INTEGRITY
-        No discrepancies found
-        All transactions verifiable
-```
+- Phase 7 passport responses expose `verified`, `partially-verified`, `historical-unverified`, `invalid-inconsistent`, `unavailable`, or `off-chain` rather than assuming success.
+- A CID/SHA-256 match is only meaningful when retrieval succeeds; it is not evidence that the document is true or safe.
+- Product blockchain anchoring is a fake object with `txHash: ''` and `isMock: true` (`backend/controllers/productController.js:98-104`).
+- When blockchain env keys are absent, batch writes store `dev-mock-*` hashes.
 
-### Performance Metrics
+### Measured Performance (Audit)
 
-```
-Response Times:
-├── Health Check: 12ms
-├── Create Batch: 245ms (includes IPFS upload)
-├── List Batches: 89ms
-├── Blockchain Verification: 3,420ms (network-dependent)
-├── Payment Order: 167ms
-├── Payment Verification: 4,250ms (on-chain)
-└── GPS Update: 234ms
+From `audit/gas-results.json`:
 
-Database Performance:
-├── Batch Create: 18ms
-├── Batch Query: 24ms
-├── Update Status: 22ms
-├── Pagination: 45ms
-└── Index Utilization: 98%
+```text
+Audit run: 17 success + 1 deliberate fail + 100 stress = 118 attempts
+Success: 117/118 = 99.15%
+Excluding deliberate probe: 117/117 = 100%
+Stress: 100/100
+Latency: 2.021–5.008 ms
+Throughput: 100 createOrder in 263.751 ms = 379.146 tx/s
 
-Blockchain Performance:
-├── Transaction Confirmation: 8-15 seconds (Sepolia)
-├── Gas Used per Batch: ~450,000
-├── Gas Used per Transfer: ~380,000
-├── Gas Used per Status Update: ~290,000
-├── Average Gas Price: 15 Gwei (testnet)
-└── Total TX Cost per Batch: ~$0.15 USD equivalent
+Gas:
+  createBatch             319,047
+  recordQuality           148,533 / 131,446
+  transferBatch           100,076
+  updateStatus             66,518
+  assignTransporter       156,330
+  confirmDelivery (SC)     64,325
+  createOrder             229,094 first / 211,994 subsequent
+  confirmDelivery (escrow) 37,457
+  releasePayment           54,147
+  raiseDispute             39,491
+  resolveDispute           54,616
+  refund                   54,201
+  transferOwnership        24,266
 ```
 
-### Scalability Testing
-
-```
-Load Testing Results:
-├── Concurrent Users: 500+ simultaneous
-├── Requests/Second: 1,000+ sustained
-├── Database Connections: 100 active
-├── API Response (P95): 421ms
-├── API Response (P99): 847ms
-├── Error Rate: <0.1%
-└── System Status: ✅ STABLE
-
-Batch Volume Testing:
-├── Daily Create Capacity: 10,000+ batches
-├── Concurrent Transfers: 500+ parallel
-├── GPS Updates/Minute: 5,000+ supported
-├── Query Performance: Linear growth
-└── Scalability Rating: EXCELLENT
-
-Memory Usage:
-├── Node.js Process: 180MB
-├── Frontend Bundle: 3.2MB (gzipped)
-├── React Component Tree: 95 components
-└── Memory Leaks: ✅ NONE DETECTED
-```
+Not measured: API response times, database query times, 500+ concurrent users, 1,000+ req/s, 10,000 batches/day, P95/P99 API latency, memory usage, frontend bundle size, Lighthouse score, or Sepolia confirmation time.
 
 ## 4.4 Verification Checklist
 
-- [x] Smart contract deploys successfully to Sepolia
-- [x] All contract functions execute without errors
-- [x] Events emit correctly on each action
-- [x] IPFS upload works with Pinata integration
+- [ ] Smart contract deploys successfully to Sepolia — **not deployed; local Hardhat only**
+- [x] Implemented contract functions execute in tests
+- [x] Events emit on tested contract actions
+- [x] IPFS upload works with native local Kubo — **real CID/pinning; no Pinata**
 - [x] QR codes generate with correct data
-- [x] JWT authentication working securely
-- [x] Role-based access control enforced
-- [x] GPS tracking records accurate coordinates
-- [x] Payment sequence validation enforced
-- [x] Blockchain TX hashes stored in MongoDB
-- [x] Public verification endpoints accessible
-- [x] Farmer and Transport payments sequence blocks properly
-- [x] Distributor payment allowed despite pending prerequisites
-- [x] Payment method field recorded and displayed
-- [x] Dashboard shows real-time updates
-- [x] Animations perform smoothly
-- [x] Responsive design works on mobile
-- [x] CSV export functionality working
-- [x] Payment history filtering working
-- [x] End-to-end test passes with 100% success rate
+- [x] Canonical passport route `/passport/:batchId` opens without login
+- [x] Public passport omits farmer name, phone, wallet, finance, and consumer location
+- [x] Passport verification states fail closed when chain evidence is unavailable
+- [x] Uploaded quality evidence is labelled `Uploaded`, not certified
+- [x] Anonymous feedback stays pending until Admin moderation
+- [x] Admin recalls preserve a blockchain snapshot and audit trail
+- [x] Passport analytics are aggregate-only
+- [x] JWT authentication works in integration tests
+- [x] Role-based access control is implemented
+- [x] GPS coordinates are stored from manual updates
+- [x] Payment sequence validation is implemented
+- [~] Blockchain TX hashes stored in MongoDB — only when configured; otherwise `dev-mock-*`
+- [x] Read-only verification endpoints are accessible
+- [x] Farmer/Transport payment sequence is enforced
+- [x] Distributor payment can proceed with warnings
+- [x] Payment method field is recorded and displayed
+- [ ] Dashboard real-time updates — manual refresh/polling only
+- [x] Animations are implemented
+- [x] Responsive design is implemented
+- [ ] CSV export — **not implemented**
+- [x] Payment history filtering is implemented
+- [ ] 18/18 E2E — **script exists but was not run; 33/33 backend integration tests and 52/52 Phase 7 runtime checks pass**
+
+Legend: `[x]` verified in code/tests; `[~]` conditional; `[ ]` not implemented.
 
 ---
 
@@ -1628,75 +1539,77 @@ Memory Usage:
 
 ## 5.1 Conclusions
 
-This project successfully demonstrates a **production-grade blockchain-based supply chain transparency platform** that addresses critical gaps in agricultural produce tracking. The implementation integrates cutting-edge technologies—Ethereum smart contracts, GPS tracking, IPFS storage, and real-time dashboards—to create an immutable, transparent, and accountable supply chain system.
+This project demonstrates a **working local prototype** of a blockchain-based agricultural supply chain transparency platform. It integrates Solidity smart contracts, a Node.js/Express backend, MongoDB, and React dashboards. It is not a production deployment.
 
 ### Key Achievements
 
-1. **Blockchain Integration**: Successfully deployed Ethereum smart contract (Solidity ^0.8.20) to Sepolia testnet with comprehensive event emissions and role-based access control
+1. **Blockchain Integration**: Implemented SupplyChain and MarketplaceEscrow contracts (Solidity ^0.8.20), tested on local Hardhat; Sepolia configuration exists but was not deployed
 
-2. **Real-Time Tracking**: Implemented GPS-based location tracking with 5+ status stages, enabling real-time visibility throughout the supply chain
+2. **GPS Tracking**: Records GPS coordinates through manual transport status/location updates; no real-time scheduler or WebSocket feed
 
-3. **Complex Business Logic**: Enforced sophisticated payment sequence rules:
+3. **Business Logic**: Implements payment sequence rules and an escrow flow:
    - Transport payment requires farmer payment completion
-   - Distributor payment initially required both, now allowed with warnings
-   - Mock payment fallback for development
+   - Distributor payment can proceed with warnings
+   - Mock payment fallback exists for development
 
-4. **Scalable Architecture**: Built modular, layered architecture supporting:
-   - 25+ API endpoints
-   - 5 role-specific dashboards
-   - 1600+ line Transport dashboard alone
-   - 500+ concurrent users
+4. **Architecture**: Modular layered architecture with:
+   - **156** route declarations
+   - Role-specific dashboards
+   - A large Transport dashboard
+   - No verified 500+ concurrency result
 
-5. **Complete Verification**: Enabled public blockchain verification allowing consumers to authenticate batches immutably
+5. **Verification**: Provides read-only blockchain verification against the local chain when configured, plus Phase 7 public passports with explicit verification states; not a public immutable verification service
 
-6. **Payment Processing**: Integrated Razorpay with strict sequence validation and payment method tracking
+6. **Payment Processing**: Razorpay integration with sequence validation and payment method tracking; escrow receipts verified locally
 
-7. **Comprehensive Testing**: Achieved 100% pass rate across:
-   - 9 smart contract tests
-   - 25+ API tests
-   - 40+ frontend tests
-   - 1 complete end-to-end E2E flow
+7. **Testing**: Verified results:
+   - 103 smart contract tests
+   - 76/76 backend unit tests
+   - 33/33 backend integration tests
+   - 65/65 Phase 4, 133/133 Phase 5, 40/40 Phase 6, 52/52 Phase 7, 45/45 Phase 8, and 15/15 consolidated Phase 9 runtime checks
+   - No frontend unit or browser E2E suite
 
 ## 5.2 Achievements
 
-| Category | Achievement |
-|----------|-------------|
-| **Blockchain** | ✅ Solidity smart contract deployed to Sepolia |
-| **Events** | ✅ 6 event types emitted (BatchCreated, BatchTransferred, StatusUpdated, etc.) |
-| **API** | ✅ 25+ RESTful endpoints with RBAC |
-| **Dashboards** | ✅ 5 role-specific dashboards with real-time updates |
-| **GPS Tracking** | ✅ Real-time location tracking with map integration |
-| **Payment Processing** | ✅ Razorpay integration with sequence validation |
-| **IPFS Integration** | ✅ Decentralized file storage via Pinata |
-| **QR Codes** | ✅ Unique code generation per batch |
-| **Verification** | ✅ Public blockchain verification system |
-| **Testing** | ✅ 18/18 end-to-end test cases passing |
-| **Documentation** | ✅ Comprehensive technical documentation |
-| **Performance** | ✅ Sub-500ms API response times |
-| **Security** | ✅ JWT auth, bcrypt hashing, Helmet security headers |
-| **Scalability** | ✅ Support for 500+ concurrent users |
+| Category | Verified status |
+|----------|-----------------|
+| **Blockchain** | Local Hardhat deployment only; no Sepolia deployment |
+| **Events** | 13 event types defined; no backend listener/indexer |
+| **API** | 156 route declarations with RBAC |
+| **Dashboards** | Role-specific dashboards; updates are manual/polling |
+| **GPS Tracking** | Consent-gated browser tracking, geofence, analytics, privacy-safe public projection; no background/continuous tracking |
+| **Payment Processing** | Razorpay/mock flow with sequence validation |
+| **IPFS Integration** | Native local Kubo (real add/pin/retrieve); no hosted pinning |
+| **QR Codes** | Unique code generation per batch; Phase 7 canonical passport and label routes |
+| **Verification** | Read-only local-chain verification plus digest-only EvidenceRegistry |
+| **Testing** | 103 contract tests + 76 backend unit tests + 33/33 integration tests; no frontend/unit E2E suite |
+| **Documentation** | Technical documentation present; corrected by this audit |
+| **Performance** | No API benchmark; measured contract gas/latency only |
+| **Security** | JWT auth, bcrypt (10 rounds), Helmet headers; no audit |
+| **Scalability** | Not load-tested |
 
 ## 5.3 Limitations
 
-1. **Blockchain Network Costs**
-   - L2 solutions (Polygon, Optimism) not yet integrated
-   - Gas costs on mainnet would be significant for production
-   - Mitigation: Implement layer 2 scaling
+1. **Blockchain Deployment**
+   - Only local Hardhat is used; no Sepolia or mainnet deployment exists
+   - L2 solutions (Polygon, Optimism) are not integrated
+   - Mitigation: deploy and verify on a testnet, then evaluate L2
 
 2. **IPFS Storage**
-   - Pinata has storage limits
-   - Long-term retention not guaranteed
-   - Mitigation: Implement backup storage strategy
+   - Native local Kubo is used; there is no hosted pinning, replication, or permanence guarantee
+   - A CID match proves content integrity only when retrieval succeeds; it does not prove truth or safety
+   - Mitigation: configure redundant pinning and test retrieval before any production claim
 
 3. **Payment Integration**
-   - Only Razorpay integrated (not multiple gateways)
-   - Mock payment still present in production code
-   - Mitigation: Add more payment providers
+   - Only Razorpay is integrated (not multiple gateways)
+   - Mock payment and `dev-mock-*` blockchain hashes remain in the code
+   - Mitigation: add more payment providers and require real receipts in production
 
 4. **Scalability**
+   - No load test was performed
    - MongoDB may need sharding for >1M batches
-   - Real-time GPS updates every 5 seconds (polling, not WebSockets)
-   - Mitigation: Implement WebSocket for real-time updates
+   - GPS updates are manual; no WebSocket or 5-second polling feed is implemented
+   - Mitigation: add load testing and WebSocket support
 
 5. **Mobile Experience**
    - Frontend optimized but not native mobile app
@@ -1751,10 +1664,18 @@ This project successfully demonstrates a **production-grade blockchain-based sup
    - Transparent pricing based on blockchain
    - Quality-based premium pricing
 
-3. **Financial Services**
-   - Blockchain-based credit for farmers
-   - Automated loan disbursement based on batch ratings
-   - Crop insurance integration
+3. **Financial Services and AgriChain Finance Portal**
+   - Build a separate Financier/Investor portal with a dedicated dashboard, navigation, and protected finance routes: `/finance`, loan requests, farmer profiles, loans, repayments, transactions, analytics, and finance profile.
+   - Add a farmer-facing Finance/Request Loan section to the existing farmer dashboard, including credit score, eligibility, active loan, outstanding balance, repayment history, and loan application status.
+   - Add a transparent 0-100 credit score derived from verified crop sales, revenue stability, profitability, repayment history, delivery success, ratings, and profile verification; show factor weights, data quality, insufficient-data states, and limitations. Scores are advisory, not automatic approval or rejection.
+   - Implement the full blockchain microloan lifecycle: request, financier review/approval, farmer terms acceptance, funding, disbursement, active loan tracking, repayment, and completion at zero balance.
+   - Automatically split verified crop-sale proceeds between the outstanding loan (principal and interest) and the remaining farmer payment; prevent duplicate repayment, preserve audit evidence, and return the remainder to the farmer.
+   - Require the farmer to accept the interest rate, repayment amount/percentage, and terms before funding.
+   - Add the `Financier` role and RBAC, finance APIs, loan/credit-score/repayment/ledger models, a `Microloan` contract, verified crop-sale settlement integration, and automated tests.
+   - Keep all lending demo-only with local test ETH and non-real INR displays; do not use shared backend private keys, fabricated transaction hashes, or mocked settlement as repayment evidence.
+   - Automatic repayment depends on the Phase 0 SupplyChain fixes and a verified crop-sale/payment source.
+   - Crop insurance integration remains future work.
+   - Detailed design and approval gates: `audit/FINANCE_MODULE_IMPLEMENTATION_PLAN.md`.
 
 4. **Interoperability**
    - Integration with existing ERP systems
@@ -1926,8 +1847,8 @@ cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 cp blockchain/.env.example blockchain/.env
 
-# 3. Deploy Smart Contract
-cd blockchain && npx hardhat run scripts/deploy.js --network sepolia
+# 3. Deploy Smart Contract (local Hardhat)
+cd blockchain && npx hardhat run scripts/deploy.js --network localhost
 
 # 4. Start Services
 npm start        # Starts all three services in parallel
@@ -1944,6 +1865,11 @@ npm start        # Starts all three services in parallel
 | POST | /api/batch/payment/order | JWT | Create payment |
 | POST | /api/batch/payment/verify | JWT | Verify payment |
 | GET | /api/blockchain/verify/:id | No | Public verification |
+| GET | /api/passport/:batchId | No | Public product passport |
+| GET | /api/passport/:batchId/qr.png | No | Public passport QR |
+| POST | /api/passport/:batchId/scan | No | Scan telemetry and warnings |
+| POST | /api/passport/:batchId/feedback | Optional | Submit feedback for moderation |
+| GET | /api/passport/admin/analytics | Admin | Aggregate scan analytics |
 | GET | /api/health | No | Server health |
 
 ### C. File Structure
@@ -1965,8 +1891,13 @@ npm start        # Starts all three services in parallel
 │   ├── src/components/
 │   ├── src/context/
 │   └── src/services/
-├── scripts/                   # Testing scripts
-│   └── run-payment-flow-test.ps1
+├── scripts/                   # Manual verification scripts
+│   ├── run-payment-flow-test.ps1
+│   └── verify-blockchain-integration.js
+├── audit/                     # Audit evidence
+│   ├── FINAL_AUDIT.md
+│   ├── gas-results.json
+│   └── solhint.txt
 └── docs/                      # Documentation
     ├── README.md
     ├── DEPLOYMENT.md
@@ -1976,10 +1907,18 @@ npm start        # Starts all three services in parallel
 ---
 
 **Report Generated**: April 8, 2026  
-**Project Status**: ✅ PRODUCTION READY  
-**Test Coverage**: 100% Pass Rate  
-**Documentation**: Complete
+**Audit Updated**: 2026-12-08
+**Project Status**: LOCAL PROTOTYPE ���������?" NOT PRODUCTION READY
+**Phase 3**: crop supply-chain lifecycle implemented and locally runtime-verified
+**Phase 4**: crop-sale settlement deployed and runtime-verified locally on Hardhat `31337`; latest regression **65/65** checks
+**Phase 5**: finance portal and `Microloan.sol` deployed and runtime-verified locally; **133/133** runtime checks, including on-chain loan creation, funding, disbursement, partial repayment, and early payoff
+**Phase 6**: automatic crop-sale repayment deployed and runtime-verified locally; **40/40** runtime checks, including farmer authorization, sale auto-linking, repayment split, balance reconciliation, and replay idempotency
+**Phase 7**: consumer QR verification and digital product passports deployed and runtime-verified locally; **52/52** runtime checks, including public passport privacy, verification states, QR/label access, scan warnings, moderated feedback, recalls, analytics, and frontend routes
+**Phase 8**: environmental sustainability and consumer eco-passport implemented and runtime-verified locally; **45/45** runtime checks, including factor management, record validation, deterministic `50 kg CO2e` calculation with one incompatible record excluded, off-chain blockchain caveat, public summary privacy, reports, analytics, and frontend app/bundle. No contract change.
+**Phase 9**: consent-gated GPS tracking, native local Kubo IPFS, digest-only EvidenceRegistry, and deterministic English/Tamil voice search implemented and runtime-verified; **15/15** consolidated checks, **62/62** evidence-anchoring checks, and **36/36** tracking/voice API checks
+**Test Coverage**: 103 contract tests (28 Microloan + 17 Phase 6 + 20 CropSaleSettlement + 11 MarketplaceEscrow + 15 SupplyChain + 12 EvidenceRegistry), 65/65 Phase 4, 133/133 Phase 5, 40/40 Phase 6, 52/52 Phase 7, 45/45 Phase 8, 15/15 consolidated Phase 9, 62/62 Phase 9 evidence, 36/36 Phase 9 tracking/voice, 76/76 backend unit, 33/33 backend integration; frontend production build passes; no browser E2E suite
+**Documentation**: Complete, with verified status corrections and Phase 3/4/5/6/7/8/9 evidence
 
 ---
 
-*This comprehensive report documents a complete blockchain-based supply chain transparency platform combining Ethereum smart contracts, real-time GPS tracking, and role-based dashboards for agricultural produce. All systems tested and verified for production deployment.*
+*This report documents a working local prototype of a blockchain-based agricultural supply chain platform combining Solidity contracts, a Node.js/Express backend, MongoDB, and React dashboards. Sepolia, IPFS, event indexing, and production operations are not implemented. See `audit/FINAL_AUDIT.md` for the evidence table.*

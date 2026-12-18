@@ -16,7 +16,7 @@ const users = [
     name: 'Diana Distributor',
     email: 'diana@example.com',
     password: 'password123',
-    walletAddress: '0x3c44cddd6ba900fa2b585dd299e03d12fa4293bc',
+    walletAddress: '0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc',
     role: 'Distributor',
     phoneNumber: '+1234567891',
     organization: 'Agri Distributors',

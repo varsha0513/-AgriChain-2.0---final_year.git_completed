@@ -4,6 +4,8 @@ import { motion } from 'framer-motion';
 import { Mail, Lock, User, Wallet, Phone, Building, UserPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Button from '../../components/Button';
+import FarmerDestinationSelector from '../../components/FarmerDestinationSelector';
+import { FARMER_DESTINATION, getPostAuthPath } from '../../utils/authDestination';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -18,11 +20,12 @@ const Register = () => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [farmerDestination, setFarmerDestination] = useState(FARMER_DESTINATION.STORE);
 
   const { register } = useAuth();
   const navigate = useNavigate();
 
-  const roles = ['Farmer', 'Distributor', 'Transport', 'Retailer', 'Consumer'];
+  const roles = ['Farmer', 'Distributor', 'Transport', 'Retailer', 'Consumer', 'Seller'];
 
   const handleChange = (e) => {
     setFormData({
@@ -54,7 +57,7 @@ const Register = () => {
     const result = await register(registrationData);
 
     if (result.success) {
-      navigate(`/dashboard/${result.user.role.toLowerCase()}`);
+      navigate(getPostAuthPath(result.user.role, farmerDestination));
     } else {
       setError(result.message);
     }
@@ -221,6 +224,15 @@ const Register = () => {
                   ))}
                 </select>
               </div>
+
+              {formData.role === 'Farmer' && (
+                <div className="md:col-span-2">
+                  <FarmerDestinationSelector
+                    value={farmerDestination}
+                    onChange={setFarmerDestination}
+                  />
+                </div>
+              )}
 
               {/* Phone Number */}
               <div>

@@ -98,42 +98,22 @@ async function main() {
     console.log("🔐 Assigning test roles...\n");
     const signers = await hre.ethers.getSigners();
     
-    if (signers.length >= 5) {
-      // Roles: 1-Farmer, 2-Distributor, 3-Transport, 4-Retailer, 5-Consumer
+    if (signers.length >= 9) {
       try {
-        await supplyChain.assignRole(signers[1].address, 1); // Farmer
+        await supplyChain.assignRole(signers[1].address, 1); // John - Farmer
         console.log(`✅ Farmer role assigned to: ${signers[1].address}`);
         
-        await supplyChain.assignRole(signers[2].address, 2); // Distributor
+        await supplyChain.assignRole(signers[2].address, 2); // Diana - Distributor
         console.log(`✅ Distributor role assigned to: ${signers[2].address}`);
         
-        await supplyChain.assignRole(signers[3].address, 3); // Transport
+        await supplyChain.assignRole(signers[3].address, 3); // Tom - Transport
         console.log(`✅ Transport role assigned to: ${signers[3].address}`);
         
-        await supplyChain.assignRole(signers[4].address, 4); // Retailer
+        await supplyChain.assignRole(signers[4].address, 4); // Rita - Retailer
         console.log(`✅ Retailer role assigned to: ${signers[4].address}\n`);
       } catch (error) {
         console.error("❌ Error assigning roles:", error.message);
       }
-    }
-    
-    // Create a test batch
-    console.log("🧪 Creating test batch...\n");
-    try {
-      const testBatchId = "BATCH-TEST-001";
-      const testIPFSHash = "QmTestHash123456789";
-      
-      const tx = await supplyChain.connect(signers[1]).createBatch(
-        testBatchId,
-        testIPFSHash
-      );
-      await tx.wait();
-      
-      console.log(`✅ Test batch created: ${testBatchId}`);
-      console.log(`📄 IPFS Hash: ${testIPFSHash}`);
-      console.log(`🔗 Transaction: ${tx.hash}\n`);
-    } catch (error) {
-      console.error("❌ Error creating test batch:", error.message, "\n");
     }
   }
   

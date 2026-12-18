@@ -1,0 +1,578 @@
+{
+  "title": "AgriChain Phase 6 automatic repayment runtime verification",
+  "generatedAt": "2026-12-10T18:55:15.984Z",
+  "startedAt": "2026-12-10T18:55:11.058Z",
+  "durationMs": 4926,
+  "runTag": "mxhx2thugp58",
+  "environment": {
+    "root": "C:\\Users\\varsh\\Downloads\\AgriChain A Blockchain-Enabled Agricultural",
+    "rpcUrl": "http://127.0.0.1:8545",
+    "apiBase": "http://127.0.0.1:5000/api",
+    "mongoUri": "mongodb://127.0.0.1:27017/supply-chain",
+    "chainId": "31337"
+  },
+  "workflow": {
+    "transactions": {
+      "assignRole.Farmer": "0x976ca5b14880e073882d6543779359cbe5507ba9a286a87f9269ef06a0d1fcb7",
+      "assignRole.Distributor": "0xd35c07f1a1689b96bd67dde79e7d368292144df55d86b90447c5cec232d812dd",
+      "loanCreate": "0x3300c0fd360eeb2b1c92fc174271bf414f02b163891d397bea78cd223e29a186",
+      "loanAccept": "0xd70ec216bfc9e4a867ac22b9b95fd28d5019cb8acb1a74735caedce9f62416a1",
+      "loanFund": "0xb110d068bdab487086a13f1637eebcd90b71f9025d83203725a12023858f82ef",
+      "batchCreate": "0x318fe30e9ba27b8a396617276bcd3e1212d7e98c4fc96999bc7315ebc6c2440f",
+      "saleCreate": "0xc05445549a7c68e96378a3d57c2c90b3e6f118b6187a32ceb27a9275d92b27d0",
+      "saleLock": "0x8cd973fe6114c721899c3fdd367f5fbe588ef900a96ccf7f929ef015f323ef7e",
+      "batchTransfer": "0xb4153d37c7436ef393a449478a0ff190ebcbedfc22223a1ddc9df17c84e1b3e3",
+      "saleRelease": "0x8130fc8a3d9fc69a034c15e1eaa12e2358fec85c0e19a9acd84c6a0c23ced68c"
+    },
+    "deployments": {
+      "supplyChain": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      "cropSaleSettlement": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+      "microloan": "0x0165878A594ca255338adfa4d48449f69242Eb8F"
+    },
+    "actors": {
+      "admin": {
+        "id": "6b1639dd037affebcb4db32e",
+        "email": "phase5.admin@agrichain.local"
+      },
+      "financier": {
+        "id": "6b1af58fe59d27fbe3bad385",
+        "wallet": "0xbb647c630f1c9fda28ba0de261b696cd67d40f39"
+      },
+      "farmer": {
+        "id": "6b1af590e59d27fbe3bad38c",
+        "wallet": "0xbf5742f0f257bced928276b1d633197ca625a2d2"
+      },
+      "distributor": {
+        "id": "6b1af590e59d27fbe3bad38f",
+        "wallet": "0xaf01049beee10cd6072df9166418dc03fd35215e"
+      }
+    },
+    "application": {
+      "id": "6b1af590e59d27fbe3bad3bc",
+      "applicationId": "LNA-20261210-8F621E"
+    },
+    "loan": {
+      "id": "6b1af590e59d27fbe3bad3d8",
+      "loanId": "LN-20261210-512E90",
+      "principalPaise": 1000000,
+      "totalRepaymentPaise": 1035000,
+      "autoRepaymentBps": 2500
+    },
+    "sale": {
+      "saleId": "P6-mxhx2thugp58-S1",
+      "amountWei": "2000000",
+      "repayment": {
+        "status": "Applied",
+        "loanId": "LN-20261210-512E90",
+        "autoRepaymentBps": 2500,
+        "amountWei": "500000",
+        "farmerRemainderWei": "1500000",
+        "remainingOutstandingWei": "535000",
+        "settlementId": "",
+        "microloanTxHash": "0x8130fc8a3d9fc69a034c15e1eaa12e2358fec85c0e19a9acd84c6a0c23ced68c",
+        "syncWarning": "",
+        "loan": "6b1af590e59d27fbe3bad3d8",
+        "appliedAt": "2026-12-10T18:55:52.000Z"
+      }
+    },
+    "chainLoan": {
+      "totalRepaidPaise": "500000",
+      "outstandingPaise": "535000"
+    }
+  },
+  "checks": [
+    {
+      "id": "backend.health",
+      "description": "Backend health endpoint is available",
+      "passed": true,
+      "details": {
+        "apiBase": "http://127.0.0.1:5000/api"
+      }
+    },
+    {
+      "id": "chain.network",
+      "description": "Local chain is reachable with the expected chain ID",
+      "passed": true,
+      "details": {
+        "rpcUrl": "http://127.0.0.1:8545",
+        "chainId": "31337"
+      }
+    },
+    {
+      "id": "contracts.links",
+      "description": "CropSaleSettlement resolves the deployed Microloan contract",
+      "passed": true,
+      "details": {
+        "microloanOnSettlement": "0x0165878A594ca255338adfa4d48449f69242Eb8F"
+      }
+    },
+    {
+      "id": "admin.login",
+      "description": "Runtime administrator can authenticate",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Login successful"
+      }
+    },
+    {
+      "id": "finance.register.financier",
+      "description": "Register financier Phase Six Capital",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Financier registered successfully and pending verification"
+      }
+    },
+    {
+      "id": "auth.register.farmer",
+      "description": "Register runtime farmer account",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "User registered successfully"
+      }
+    },
+    {
+      "id": "auth.register.distributor",
+      "description": "Register runtime distributor account",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "User registered successfully"
+      }
+    },
+    {
+      "id": "admin.verify.financier",
+      "description": "Administrator verifies the runtime financier",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Financier verified"
+      }
+    },
+    {
+      "id": "chain.roles",
+      "description": "Runtime farmer and distributor have the required on-chain roles",
+      "passed": true,
+      "details": {
+        "farmerRole": 1,
+        "distributorRole": 2
+      }
+    },
+    {
+      "id": "consent.grant",
+      "description": "Farmer grants financial consent to the verified financier",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ]
+      }
+    },
+    {
+      "id": "loan.application.create",
+      "description": "Farmer submits a loan application for automatic repayment",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ]
+      }
+    },
+    {
+      "id": "loan.offer.create",
+      "description": "Financier submits an offer with automatic crop-sale repayment",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ]
+      }
+    },
+    {
+      "id": "loan.offer.autoRepayment",
+      "description": "Offer persists the automatic repayment percentage",
+      "passed": true,
+      "details": {
+        "autoRepaymentBps": 2500
+      }
+    },
+    {
+      "id": "loan.offer.accept",
+      "description": "Farmer accepts the automatic-repayment offer",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "loan.created.autoRepayment",
+      "description": "Accepted offer creates a loan with automatic repayment required but unauthorized",
+      "passed": true,
+      "details": {
+        "status": "AwaitingOnChain",
+        "autoRepayment": {
+          "bps": 2500,
+          "required": true,
+          "authorized": false,
+          "authorizedTxHash": ""
+        }
+      }
+    },
+    {
+      "id": "microloan.create",
+      "description": "Financier creates the loan on-chain through the backend relayer",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "microloan.accept.authorize",
+      "description": "Farmer accepts the loan and authorizes automatic repayment on-chain",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "microloan.accept.autoRepayment",
+      "description": "Backend records the on-chain automatic repayment authorization",
+      "passed": true,
+      "details": {
+        "status": "AcceptedOnChain",
+        "autoRepayment": {
+          "bps": 2500,
+          "required": true,
+          "authorized": true,
+          "authorizedAt": "2026-12-10T18:55:45.000Z",
+          "authorizedTxHash": "0xd70ec216bfc9e4a867ac22b9b95fd28d5019cb8acb1a74735caedce9f62416a1",
+          "authorizedBlockNumber": 79
+        }
+      }
+    },
+    {
+      "id": "microloan.fund",
+      "description": "Financier funds the on-chain loan",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "microloan.disburse",
+      "description": "Financier disburses the loan through the authorised relayer",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "microloan.disburse.active",
+      "description": "Loan is active before the crop sale settlement",
+      "passed": true,
+      "details": {
+        "status": "Active"
+      }
+    },
+    {
+      "id": "batch.create",
+      "description": "Farmer creates a crop batch for the settlement sale",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Batch created successfully"
+      }
+    },
+    {
+      "id": "sale.autoLinked",
+      "description": "Settlement auto-links the active loan to the new farmer sale",
+      "passed": true,
+      "details": {
+        "linkedLoanId": "LN-20261210-512E90",
+        "expected": "LN-20261210-512E90"
+      }
+    },
+    {
+      "id": "cropSale.create",
+      "description": "Farmer records the crop sale settlement linked to the active loan",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Crop sale settlement created"
+      }
+    },
+    {
+      "id": "cropSale.repayment.pending",
+      "description": "Crop sale stores the pending automatic repayment metadata",
+      "passed": true,
+      "details": {
+        "repayment": {
+          "status": "Pending",
+          "loanId": "LN-20261210-512E90",
+          "autoRepaymentBps": 2500,
+          "amountWei": "0",
+          "farmerRemainderWei": "0",
+          "remainingOutstandingWei": "0",
+          "settlementId": "",
+          "microloanTxHash": "",
+          "syncWarning": "",
+          "loan": "6b1af590e59d27fbe3bad3d8"
+        }
+      }
+    },
+    {
+      "id": "cropSale.lock",
+      "description": "Buyer locks the sale amount in the settlement contract",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Crop sale payment locked"
+      }
+    },
+    {
+      "id": "microloan.release.event",
+      "description": "Release transaction emits SettlementRepaymentRecorded for the linked loan",
+      "passed": true,
+      "details": {
+        "loanTopic": "0x6296b32d2ca30b3d59b96b71fc01c6d9a432155d91eec7e8d4390fc815eb0edd",
+        "saleTopic": "0x1c0257f17456ef695d38239ddb5e2403a0afd956ca4c98b38c959757eaf96b81",
+        "amountPaise": "500000"
+      }
+    },
+    {
+      "id": "sale.split",
+      "description": "Released settlement records the exact repayment and farmer remainder",
+      "passed": true,
+      "details": {
+        "releasedLoanId": "LN-20261210-512E90",
+        "releasedRepaymentWei": "500000",
+        "releasedFarmerWei": "1500000"
+      }
+    },
+    {
+      "id": "cropSale.release",
+      "description": "Buyer releases payment and the backend reconciles automatic repayment",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Crop sale payment released to the seller"
+      }
+    },
+    {
+      "id": "cropSale.release.recorded",
+      "description": "Crop sale is released with the automatic repayment transaction recorded",
+      "passed": true,
+      "details": {
+        "status": "Released",
+        "releaseTxHash": "0x8130fc8a3d9fc69a034c15e1eaa12e2358fec85c0e19a9acd84c6a0c23ced68c"
+      }
+    },
+    {
+      "id": "cropSale.release.repayment",
+      "description": "Crop sale repayment is Applied with the exact split",
+      "passed": true,
+      "details": {
+        "repayment": {
+          "status": "Applied",
+          "loanId": "LN-20261210-512E90",
+          "autoRepaymentBps": 2500,
+          "amountWei": "500000",
+          "farmerRemainderWei": "1500000",
+          "remainingOutstandingWei": "535000",
+          "settlementId": "",
+          "microloanTxHash": "0x8130fc8a3d9fc69a034c15e1eaa12e2358fec85c0e19a9acd84c6a0c23ced68c",
+          "syncWarning": "",
+          "loan": "6b1af590e59d27fbe3bad3d8",
+          "appliedAt": "2026-12-10T18:55:52.000Z"
+        }
+      }
+    },
+    {
+      "id": "cropSale.release.farmerBalance",
+      "description": "Farmer wallet receives exactly the post-repayment remainder",
+      "passed": true,
+      "details": {
+        "before": "9999169477376240127",
+        "after": "9999169477377740127",
+        "delta": "1500000",
+        "expected": "1500000"
+      }
+    },
+    {
+      "id": "microloan.balance",
+      "description": "On-chain loan ledger records the automatic repayment",
+      "passed": true,
+      "details": {
+        "totalRepaidPaise": "500000",
+        "outstandingPaise": "535000"
+      }
+    },
+    {
+      "id": "loan.db.balance",
+      "description": "Backend loan balance reflects the automatic repayment",
+      "passed": true,
+      "details": {
+        "balance": {
+          "principalOutstandingPaise": 535000,
+          "interestOutstandingPaise": 0,
+          "totalRepaidPaise": 500000,
+          "principalRepaidPaise": 465000,
+          "interestPaidPaise": 35000,
+          "nextDueDate": "2027-03-10T18:55:12.939Z",
+          "lastPaymentAt": "2026-12-10T18:55:52.000Z"
+        },
+        "status": "Active",
+        "lastSettlementRepayTxHash": "0x8130fc8a3d9fc69a034c15e1eaa12e2358fec85c0e19a9acd84c6a0c23ced68c"
+      }
+    },
+    {
+      "id": "loan.db.active",
+      "description": "Loan remains active with an outstanding balance after the partial repayment",
+      "passed": true,
+      "details": {
+        "status": "Active",
+        "balance": {
+          "principalOutstandingPaise": 535000,
+          "interestOutstandingPaise": 0,
+          "totalRepaidPaise": 500000,
+          "principalRepaidPaise": 465000,
+          "interestPaidPaise": 35000,
+          "nextDueDate": "2027-03-10T18:55:12.939Z",
+          "lastPaymentAt": "2026-12-10T18:55:52.000Z"
+        }
+      }
+    },
+    {
+      "id": "loan.installments.settlement",
+      "description": "Installments paid from the settlement are marked with the Settlement source",
+      "passed": true,
+      "details": {
+        "count": 3,
+        "saleId": "P6-mxhx2thugp58-S1"
+      }
+    },
+    {
+      "id": "loan.repayment.ledger",
+      "description": "LoanRepayment ledger records the settlement payment exactly once",
+      "passed": true,
+      "details": {
+        "count": 1,
+        "row": {
+          "_id": "6b1af593e59d27fbe3bad46e",
+          "loan": "6b1af590e59d27fbe3bad3d8",
+          "cropSale": "6b1af592e59d27fbe3bad42f",
+          "farmer": "6b1af590e59d27fbe3bad38c",
+          "financier": "6b1af58fe59d27fbe3bad385",
+          "loanId": "LN-20261210-512E90",
+          "saleId": "P6-mxhx2thugp58-S1",
+          "source": "Settlement",
+          "txHash": "0x8130fc8a3d9fc69a034c15e1eaa12e2358fec85c0e19a9acd84c6a0c23ced68c",
+          "amountPaise": 500000,
+          "principalPortionPaise": 465000,
+          "interestPortionPaise": 35000,
+          "principalOutstandingPaise": 535000,
+          "interestOutstandingPaise": 0,
+          "totalRepaidPaise": 500000,
+          "contractAddress": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+          "chainId": "31337",
+          "blockNumber": 86,
+          "paidAt": "2026-12-10T18:55:52.000Z",
+          "createdAt": "2026-12-10T18:55:15.887Z",
+          "updatedAt": "2026-12-10T18:55:15.887Z",
+          "__v": 0
+        }
+      }
+    },
+    {
+      "id": "cropSale.db.repayment",
+      "description": "Stored crop sale keeps applied repayment evidence and the linked loan",
+      "passed": true,
+      "details": {
+        "repayment": {
+          "status": "Applied",
+          "loanId": "LN-20261210-512E90",
+          "autoRepaymentBps": 2500,
+          "amountWei": "500000",
+          "farmerRemainderWei": "1500000",
+          "remainingOutstandingWei": "535000",
+          "settlementId": "",
+          "microloanTxHash": "0x8130fc8a3d9fc69a034c15e1eaa12e2358fec85c0e19a9acd84c6a0c23ced68c",
+          "syncWarning": "",
+          "loan": "6b1af590e59d27fbe3bad3d8",
+          "appliedAt": "2026-12-10T18:55:52.000Z"
+        }
+      }
+    },
+    {
+      "id": "cropSale.release.replay",
+      "description": "Replaying the release reconciliation is rejected or safely idempotent",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "message": "Crop sale release was already recorded"
+      }
+    },
+    {
+      "id": "loan.repayment.idempotent",
+      "description": "Repayment ledger still contains exactly one settlement payment after replay",
+      "passed": true,
+      "details": {
+        "count": 1
+      }
+    }
+  ],
+  "summary": {
+    "total": 40,
+    "passed": 40,
+    "failed": 0,
+    "status": "PASSED"
+  },
+  "fatalError": null
+}

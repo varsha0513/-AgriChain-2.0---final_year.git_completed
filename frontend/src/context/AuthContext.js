@@ -89,6 +89,48 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const applyAuth = (nextToken, nextUser) => {
+    setToken(nextToken);
+    setUser(nextUser);
+    localStorage.setItem('token', nextToken);
+    axios.defaults.headers.common['Authorization'] = `Bearer ${nextToken}`;
+  };
+
+  const loginFinance = async (email, password) => {
+    try {
+      const response = await axios.post(`${API_URL}/finance/auth/login`, {
+        email,
+        password,
+      });
+      if (response.data.success) {
+        const { token: nextToken, user: nextUser } = response.data.data;
+        applyAuth(nextToken, nextUser);
+        return { success: true, user: nextUser };
+      }
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Finance login failed',
+      };
+    }
+  };
+
+  const registerFinance = async (userData) => {
+    try {
+      const response = await axios.post(`${API_URL}/finance/auth/register`, userData);
+      if (response.data.success) {
+        const { token: nextToken, user: nextUser } = response.data.data;
+        applyAuth(nextToken, nextUser);
+        return { success: true, user: nextUser };
+      }
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Finance registration failed',
+      };
+    }
+  };
+
   const logout = () => {
     setUser(null);
     setToken(null);
@@ -102,6 +144,9 @@ export const AuthProvider = ({ children }) => {
     loading,
     login,
     register,
+    loginFinance,
+    registerFinance,
+    applyAuth,
     logout,
     isAuthenticated: !!user,
   };

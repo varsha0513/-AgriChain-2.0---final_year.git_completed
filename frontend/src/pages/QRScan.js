@@ -1,5 +1,4 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { ethers } from 'ethers';
 import QrScanner from 'qr-scanner';
 import {
@@ -8,14 +7,7 @@ import {
   AlertCircle,
   CheckCircle,
   ExternalLink,
-  Package,
-  User,
-  Calendar,
-  MapPin,
-  Truck,
-  Building2,
   Shield,
-  Clock,
   RefreshCw,
   Search,
 } from 'lucide-react';
@@ -23,6 +15,9 @@ import Card from '../components/Card';
 import Button from '../components/Button';
 import { batchAPI, blockchainAPI, transportAPI } from '../services/api';
 import SupplyChainABI from '../contracts/SupplyChain.json';
+
+const BATCH_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,63}$/;
+const isValidBatchId = (value) => BATCH_ID_PATTERN.test(String(value || '').trim());
 
 const QRScan = () => {
   const videoRef = useRef(null);
@@ -54,23 +49,12 @@ const QRScan = () => {
   }, []);
 
   const parseBatchIdFromPayload = useCallback((payload) => {
+    if (payload && typeof payload === 'object') {
+      return String(payload.batchId || '').trim();
+    }
+
     const text = String(payload || '').trim();
     if (!text) return '';
-
-    if (/^BATCH[-_]/i.test(text)) {
-      return text;
-    }
-
-    if (text.startsWith('http://') || text.startsWith('https://')) {
-      try {
-        const url = new URL(text);
-        if (url.pathname.startsWith('/batch/')) {
-          return decodeURIComponent(url.pathname.replace('/batch/', '').trim());
-        }
-      } catch (error) {
-        return '';
-      }
-    }
 
     if (text.startsWith('{')) {
       try {
@@ -79,6 +63,31 @@ const QRScan = () => {
       } catch (error) {
         return '';
       }
+    }
+
+    if (text.startsWith('http://') || text.startsWith('https://')) {
+      try {
+        const url = new URL(text);
+        const match = url.pathname.match(/\/batch\/([^/]+)/i);
+        if (match) {
+          return decodeURIComponent(match[1].trim());
+        }
+        const queryId = url.searchParams.get('batchId');
+        if (queryId) {
+          return queryId.trim();
+        }
+      } catch (error) {
+        return '';
+      }
+      return '';
+    }
+
+    if (/^BATCH[-_]/i.test(text)) {
+      return text;
+    }
+
+    if (isValidBatchId(text)) {
+      return text;
     }
 
     return '';
@@ -146,12 +155,13 @@ const QRScan = () => {
     const raw = result?.data || '';
     const batchId = parseBatchIdFromPayload(raw);
 
-    if (!batchId) {
-      setError('QR scanned, but batch ID was not found in QR payload');
+    if (!batchId || !isValidBatchId(batchId)) {
+      setError('QR scanned, but it does not contain a valid batch ID');
       setScanRaw(raw);
       return;
     }
 
+    setError('');
     setScanRaw(raw);
     setScannedBatchId(batchId);
     setManualBatchId(batchId);
@@ -188,12 +198,19 @@ const QRScan = () => {
   }, [handleDecoded, stopScanner]);
 
   const handleManualSearch = async () => {
-    const id = manualBatchId.trim();
+    const id = (parseBatchIdFromPayload(manualBatchId) || manualBatchId).trim();
     if (!id) {
       setError('Please enter a batch ID');
       return;
     }
 
+    if (!isValidBatchId(id)) {
+      setError('Please enter a valid batch ID');
+      return;
+    }
+
+    setError('');
+    setManualBatchId(id);
     setScannedBatchId(id);
     setScanRaw(id);
     setScanTime(new Date().toISOString());
@@ -205,25 +222,35 @@ const QRScan = () => {
 
     try {
       setVerifying(true);
-      setVerifyState({ done: false, message: '' });
+      setVerifyState({ done: false, ok: false, message: '' });
 
       const contract = await getContract();
       if (!contract || typeof contract.getBatch !== 'function') {
-        throw new Error('Smart contract not configured');
+        throw new Error('Smart contract is not configured - on-chain verification unavailable');
       }
 
-      const chainBatch = await contract.getBatch(batchData.batchId);
+      let chainBatch;
+      try {
+        chainBatch = await contract.getBatch(batchData.batchId);
+      } catch (readError) {
+        throw new Error('This batch was not found on the smart contract');
+      }
+
       const chainBatchId = String(chainBatch.batchId || '').trim();
       const backendBatchId = String(batchData.batchId || '').trim();
 
-      if (!chainBatchId || chainBatchId !== backendBatchId) {
-        throw new Error('Blockchain batch mismatch');
+      if (!chainBatchId) {
+        throw new Error('This batch has no on-chain record');
       }
 
-      setVerifyState({ done: true, message: 'Data Verified on Blockchain ✅' });
+      if (chainBatchId !== backendBatchId) {
+        throw new Error('On-chain data does not match this batch');
+      }
+
+      setVerifyState({ done: true, ok: true, message: 'Batch ID found on-chain (no field-by-field data comparison performed).' });
     } catch (verifyError) {
       console.error('Verify error:', verifyError);
-      setVerifyState({ done: true, message: verifyError?.message || 'Verification failed' });
+      setVerifyState({ done: true, ok: false, message: verifyError?.message || 'Verification failed' });
     } finally {
       setVerifying(false);
     }
@@ -450,7 +477,7 @@ const QRScan = () => {
                     <div><p className="text-gray-500">Farmer Name</p><p className="font-semibold">{batchData?.farmer?.name || 'Unknown Farmer'}</p></div>
                     <div><p className="text-gray-500">Farm Location</p><p className="font-semibold">{batchData?.farmer?.farmerProfile?.farmLocation || batchData?.farmer?.organization || 'N/A'}</p></div>
                     <div><p className="text-gray-500">Harvest Date</p><p className="font-semibold">{batchData?.createdAt ? new Date(batchData.createdAt).toLocaleDateString() : 'N/A'}</p></div>
-                    <div><p className="text-gray-500">License Status</p><p className="font-semibold text-green-700">Verified</p></div>
+                    <div><p className="text-gray-500">License Status</p><p className={`font-semibold ${chainData?.verify?.verified ? 'text-green-700' : 'text-gray-500'}`}>{chainData?.verify?.verified ? 'Verified on-chain' : 'Not independently verified'}</p></div>
                   </div>
                 </Card>
 
@@ -520,16 +547,20 @@ const QRScan = () => {
                       {verifying ? 'Verifying...' : 'Verify on Blockchain'}
                     </Button>
                     {verifyState.done && (
-                      <span className={`inline-flex items-center gap-1 text-sm font-semibold ${verifyState.message.includes('✅') ? 'text-green-700' : 'text-red-700'}`}>
-                        {verifyState.message.includes('✅') ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+                      <span className={`inline-flex items-center gap-1 text-sm font-semibold ${verifyState.ok ? 'text-green-700' : 'text-red-700'}`}>
+                        {verifyState.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
                         {verifyState.message}
                       </span>
                     )}
                   </div>
 
-                  {chainData?.verify?.verified && (
+                  {chainData?.verify?.verified ? (
                     <p className="text-xs text-gray-600 mt-3">
-                      Verified contract source: {chainData.verify.blockchain?.contractAddress || 'Configured contract'}
+                      Backend reports this record as anchored on-chain. Contract source: {chainData.verify.blockchain?.contractAddress || 'Configured contract'}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-amber-700 mt-3">
+                      No on-chain anchor was reported for this batch. The QR code and database record alone are not proof of authenticity - use "Verify on Blockchain".
                     </p>
                   )}
                 </Card>

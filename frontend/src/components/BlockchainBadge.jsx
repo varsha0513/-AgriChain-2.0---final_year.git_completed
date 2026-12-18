@@ -7,7 +7,7 @@ import { CheckCircle2, Shield } from 'lucide-react';
  * Displays a verified badge when batch is recorded on blockchain
  */
 const BlockchainBadge = ({ 
-  verified = true, 
+  verified = false, 
   size = 'md', 
   showText = true,
   animate = true 

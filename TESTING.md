@@ -1,6 +1,26 @@
 # 🧪 Testing Guide - Blockchain Supply Chain
 
-Complete testing guide for all components of the blockchain supply chain application.
+> **Verified status (2026-12-11):** the implemented automated suites are:
+> - **28 Microloan contract tests** in `blockchain/test/Microloan.test.js`
+> - **17 Phase 6 automatic repayment contract tests** in `blockchain/test/Phase6AutomaticRepayment.test.js`
+> - **20 Phase 4 CropSaleSettlement contract tests** in `blockchain/test/CropSaleSettlement.test.js`
+> - **11 escrow contract tests** in `blockchain/test/MarketplaceEscrow.test.js`
+> - **15 Phase 3 SupplyChain contract tests** in `blockchain/test/SupplyChain.test.js`
+> - **12 EvidenceRegistry contract tests** in `blockchain/test/EvidenceRegistry.test.js`
+> - **12 escrow integration tests** in `backend/tests/integration/escrow.e2e.js`
+> - **7 Phase 3 supply-chain integration tests** in `backend/tests/integration/supplyChain.e2e.js`
+> - **7 Phase 7 passport integration tests** in `backend/tests/integration/passport.e2e.js`
+> - **6 finance API integration tests** in `backend/tests/integration/finance.e2e.js`
+> - **1 Phase 6 reconciliation integration test** in `backend/tests/integration/phase6Settlement.e2e.js`
+> - **76 backend unit tests** across 9 suites in `backend/tests/unit/` (includes IPFS, evidence, tracking, voice, passport, finance, provenance, sustainability, and Phase 6 tests)
+> - **133 Phase 5 runtime checks** in `scripts/verify-phase5-runtime.js`
+> - **40 Phase 6 runtime checks** in `scripts/verify-phase6-runtime.js`
+> - **52 Phase 7 runtime checks** in `scripts/verify-phase7-runtime.js`
+> - **45 Phase 8 runtime checks** in `scripts/verify-phase8-runtime.js`
+> - **15 consolidated Phase 9 runtime checks** in `scripts/verify-phase9-runtime.js`
+> - **62 Phase 9 evidence-anchoring checks** and **22 IPFS checks** in local verification scripts (see the Phase 9 report)
+>
+> Current regression results: contract tests **103/103**, backend unit **76/76**, backend integration **33/33**, Phase 5 runtime **133/133**, Phase 6 runtime **40/40**, Phase 7 runtime **52/52**, Phase 8 runtime **45/45**, Phase 9 runtime **15/15** (captured before the final service restart), Phase 9 evidence anchoring **62/62**, Phase 9 tracking/voice API **36/36**. Phase 4-9 runtime checks use a deployed local chain and native MongoDB. There is **no browser E2E suite**, **no frontend unit suite**, and **no CI workflow**; the frontend production build passes with 13 hook-dependency warnings. Evidence: [`audit/phase5-runtime-evidence.json`](audit/phase5-runtime-evidence.json), [`audit/phase6-runtime-evidence.json`](audit/phase6-runtime-evidence.json), [`audit/phase7-runtime-evidence.json`](audit/phase7-runtime-evidence.json), [`audit/phase8-runtime-evidence.json`](audit/phase8-runtime-evidence.json), [`audit/phase9-evidence.json`](audit/phase9-evidence.json), [`audit/phase9-runtime-evidence.json`](audit/phase9-runtime-evidence.json).
 
 ## 📋 Table of Contents
 
@@ -23,19 +43,18 @@ npx hardhat test
 ### Expected Output
 
 ```
-✅ SupplyChain Contract Tests
-  ✓ Should deploy contract
-  ✓ Should assign roles
-  ✓ Should create batch
-  ✓ Should transfer batch
-  ✓ Should update status
-  ✓ Should confirm delivery
-  ✓ Should record quality
-  ✓ Should get batch history
-  ✓ Should emit events correctly
+MarketplaceEscrow
+  ? ... (11 tests)
 
-  9 passing (2s)
+SupplyChain Phase 3 lifecycle
+  ? ... (15 tests)
+
+... (CropSaleSettlement 20, Microloan 28, Phase 6 17)
+
+91 passing
 ```
+
+The SupplyChain suite covers role assignment, batch creation, ownership transfer, shipment assignment, transporter acceptance/pickup/transit/delivery, retailer receipt, quality recording, and legacy status authorization.
 
 ### Testing on Local Network
 
@@ -84,8 +103,10 @@ await contract.confirmDelivery("BATCH-001", "John Doe");
 
 ```bash
 cd backend
-npm test
+npx jest tests/unit --runInBand --forceExit
 ```
+
+Current result: **76/76** across 9 suites, including Phase 9 tracking, voice-search, passport, and sustainability tests.
 
 ### Manual API Testing with cURL
 
@@ -101,7 +122,7 @@ curl -X POST http://localhost:5000/api/auth/register \
   -d '{
     "name": "Test Farmer",
     "email": "farmer@test.com",
-    "password": "password123",
+    "password": "<local-demo-password>",
     "role": "farmer",
     "walletAddress": "0x1234567890123456789012345678901234567890"
   }'
@@ -113,7 +134,7 @@ curl -X POST http://localhost:5000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "farmer@test.com",
-    "password": "password123"
+    "password": "<local-demo-password>"
   }'
 ```
 
@@ -177,6 +198,58 @@ curl http://localhost:5000/api/blockchain/transaction/0xTransactionHash
 curl http://localhost:5000/api/blockchain/network
 ```
 
+### Phase 7 Passport Testing
+
+Isolated integration suite (Hardhat 8547, backend 5056, `mongodb-memory-server`):
+
+```powershell
+cd backend
+npx jest --config jest.integration.config.js tests/integration/passport.e2e.js --runInBand --forceExit --testTimeout=300000
+```
+
+Current result: **7/7** covering verified passport privacy, unknown-batch 404, scan warnings, protected labels, canonical QR, uploaded quality evidence, feedback moderation, recall history, and aggregate analytics.
+
+Live runtime verifier (backend, Hardhat, MongoDB, and frontend must be running):
+
+```powershell
+node scripts/verify-phase7-runtime.js
+# or
+npm run verify:phase7
+```
+
+Current result: **52/52**. Evidence is written to `audit/phase7-runtime-evidence.json`. The verifier checks backend/chain health, seeded logins, on-chain batch creation, passport verification and privacy, QR/label access, scan warnings, quality evidence, feedback moderation, recalls, analytics, frontend SPA routes, and the development bundle.
+
+### Phase 8 Sustainability Testing
+
+Unit tests for the deterministic calculation service:
+
+```powershell
+cd backend
+npx jest tests/unit/sustainabilityCalculation.test.js --runInBand --forceExit
+```
+
+Current result: **10/10** covering unit conversion, tonne-km transport, coverage/unaccounted handling, data-quality weighting, hash stability, public unavailable/draft/final states, record-ID hiding, and CSV/PDF output.
+
+Live runtime verifier (backend, Hardhat, MongoDB, and frontend must be running):
+
+```powershell
+node scripts/verify-phase8-runtime.js
+# or
+npm run verify:phase8
+```
+
+Current result: **45/45**. Evidence is written to `audit/phase8-runtime-evidence.json`. The verifier checks health/logins, batch registration, pre-assessment "no score" state, factor RBAC and retirement, record validation and RBAC, `100 kWh x 0.5 = 50 kg CO2e` with an incompatible record excluded, coverage/data quality, hash format, off-chain blockchain caveat, latest assessment, public eco-summary privacy, passport availability, CSV/PDF downloads, aggregate analytics privacy/RBAC, and the frontend app/bundle.
+
+Full backend integration regression (use a free escrow RPC port when the local stack owns 8545):
+
+```powershell
+cd backend
+$env:PHASE2_RPC_PORT='8547'
+npx jest --config jest.integration.config.js --runInBand --forceExit --testTimeout=300000
+```
+
+Current result: **33/33** across escrow (12), Phase 3 (7), Phase 7 (7), finance (6), and Phase 6 reconciliation (1). The escrow reverted-transaction simulation passes in the isolated harness.
+
 ### Using Postman
 
 1. Import collection from `postman/SupplyChain.postman_collection.json`
@@ -213,7 +286,7 @@ npm run test:e2e
 - [ ] Login as farmer
 - [ ] Create new batch
 - [ ] Upload product image
-- [ ] Verify IPFS upload
+- [ ] Verify a real CID is stored via native local Kubo (content retrievable by CID)
 - [ ] Check QR code generation
 - [ ] Verify blockchain transaction hash displayed
 - [ ] View batch details
@@ -251,9 +324,9 @@ npm run test:e2e
 - [ ] View complete journey
 - [ ] See farmer information
 - [ ] **Verify blockchain section**
-- [ ] Click transaction hashes
-- [ ] Open Etherscan links
-- [ ] View GPS tracking on map
+- [ ] Click transaction hashes (local values only)
+- [ ] No Etherscan links exist
+- [ ] View GPS history (no live map)
 
 ## 🔄 Integration Testing
 
@@ -265,7 +338,7 @@ npm run test:e2e
    ```bash
    POST /api/batch/create
    Batch ID: TOMATO-2024-001
-   Expected: ✅ Blockchain transaction, IPFS upload, QR generated
+   Expected: local-chain tx when configured (or `dev-mock-*`), mock hash, QR generated
    ```
 
 2. **Distributor Accepts**
@@ -293,7 +366,7 @@ npm run test:e2e
    ```bash
    POST /api/batch/transport/deliver
    Recipient: Retailer
-   Expected: ✅ Blockchain delivery, IPFS proof, timestamp
+   Expected: status update (not `BatchDelivered`), mock proof hash, timestamp
    ```
 
 6. **Retailer Inspects**
@@ -311,12 +384,12 @@ npm run test:e2e
 
 ### Expected Results
 
-- ✅ 6 blockchain transactions recorded
-- ✅ 2 IPFS uploads (image + delivery proof)
+- ❌ 6 blockchain transactions — **not guaranteed; only when configured**
+- ✅ 2 IPFS uploads — **native local Kubo; real CID/size/integrity checks**
 - ✅ 1 QR code generated
-- ✅ 4+ GPS coordinates recorded
-- ✅ Complete ownership history
-- ✅ Public verification success
+- ⚠️ GPS coordinates — **consent-gated tracking; not continuous/background**
+- ⚠️ Ownership history — **off-chain unless `BatchDelivered` is emitted**
+- ✅ Public verification works for stored batches
 
 ## 🌐 Blockchain Verification
 
@@ -326,7 +399,9 @@ npm run test:e2e
 node scripts/verify-blockchain-integration.js
 ```
 
-### Expected Output
+### Expected Output — Not a Recorded Audit Result
+
+> The script exists at `scripts/verify-blockchain-integration.js`, but it was **not executed in this audit** because the backend was not running. The 45/45 block below is the script's expected output shape, not evidence of a passing run.
 
 ```
 ╔════════════════════════════════════════════════════════════╗
@@ -379,11 +454,9 @@ cat backend/deployment.json
 # Should show: address, network, deployer, timestamp
 ```
 
-**2. Verify on Etherscan**
-- Go to: https://sepolia.etherscan.io/address/YOUR_CONTRACT_ADDRESS
-- Check: Contract code verified ✅
-- Check: Recent transactions visible
-- Check: Events emitted correctly
+**2. Verify on Etherscan — not possible**
+- No Sepolia deployment or verified contract exists.
+- The recorded deployment is localhost `chainId 31337`.
 
 **3. Test Transaction Recording**
 ```bash
@@ -398,16 +471,15 @@ curl http://localhost:5000/api/batch/TEST-001
 # Verify statusHistory contains blockchainHash
 # Example: "blockchainHash": "0xabc123..."
 
-# Check transaction on Etherscan
-# https://sepolia.etherscan.io/tx/0xabc123...
+# No Etherscan link exists; inspect the local Hardhat transaction instead.
 ```
 
-**4. Verify Events Emission**
+**4. Verify Events Emission — manual example only**
 ```javascript
-// In Hardhat console or ethers.js script
+// The application has no event listener/indexer. This is a manual console example.
 const contract = await ethers.getContractAt("SupplyChain", CONTRACT_ADDRESS);
 
-// Listen to events
+// Listen to events (not implemented in the app)
 contract.on("BatchCreated", (batchId, farmer, ipfsHash, timestamp) => {
   console.log("Batch Created:", batchId, farmer);
 });
@@ -437,10 +509,10 @@ artillery run load-test.yml
 
 ### Monitoring
 
-- MongoDB queries performance
-- Blockchain RPC response times
-- IPFS upload speeds
-- Frontend render times
+- MongoDB query performance (not measured)
+- Blockchain RPC response times (not measured)
+- No IPFS uploads to measure
+- Frontend render times (not measured)
 
 ## 🐛 Debugging Tips
 
@@ -448,8 +520,8 @@ artillery run load-test.yml
 
 **Revert Errors:**
 ```bash
-# Get detailed error with Hardhat
-npx hardhat run scripts/debug.js --network localhost
+# No scripts/debug.js exists; reproduce in the Hardhat console
+npx hardhat console --network localhost
 ```
 
 **Gas Estimation:**
@@ -489,24 +561,36 @@ blockchainService.initialize().then(() => {
 
 ## ✅ Test Checklist
 
-Before deploying to production:
+Status at audit:
 
-- [ ] All smart contract tests passing
-- [ ] Backend API tests passing
-- [ ] Frontend component tests passing
-- [ ] Integration workflow completed successfully
-- [ ] Blockchain verification script 100% pass rate
-- [ ] Load testing shows acceptable performance
-- [ ] Security audit completed
-- [ ] Contract verified on Etherscan
-- [ ] All environment variables configured
-- [ ] Error handling tested (network failures, etc.)
-- [ ] Cross-browser testing completed
-- [ ] Mobile responsiveness verified
+- [x] 20 CropSaleSettlement contract tests passing
+- [x] 11 MarketplaceEscrow contract tests passing
+- [x] 15 SupplyChain Phase 3 contract tests passing
+- [x] 28 Microloan contract tests passing
+- [x] 17 Phase 6 automatic repayment contract tests passing
+- [x] 12 EvidenceRegistry Phase 9 contract tests passing
+- [x] 76/76 backend unit tests passing (includes Phase 9 tracking, voice, passport, and sustainability tests)
+- [x] 12/12 escrow integration tests passing
+- [x] 7/7 Phase 3 supply-chain integration tests passing
+- [x] 7/7 Phase 7 passport integration tests passing
+- [x] 65/65 Phase 4 runtime checks passing
+- [x] 133/133 Phase 5 runtime checks passing
+- [x] 40/40 Phase 6 runtime checks passing
+- [x] 52/52 Phase 7 runtime checks passing
+- [x] 45/45 Phase 8 runtime checks passing
+- [ ] Frontend component tests — **none exist**
+- [x] Frontend production build passing with existing warnings
+- [ ] Load testing — **not performed**
+- [ ] Security audit — **not performed**
+- [ ] Contract verified on Etherscan — **not deployed**
+- [~] Environment variables configured for local prototype
+- [ ] Error handling tested under network failure — **not tested**
+- [ ] Cross-browser testing — **not performed**
+- [ ] Mobile responsiveness verified — **not formally verified**
 
 ## 🚀 Continuous Integration
 
-### GitHub Actions (Example)
+### GitHub Actions (Example — Not Configured)
 
 ```yaml
 name: CI/CD Pipeline

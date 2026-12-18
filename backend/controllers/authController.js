@@ -10,6 +10,16 @@ exports.register = async (req, res) => {
   try {
     const { name, email, password, walletAddress, role, phoneNumber, organization } = req.body;
 
+    // Self-registration is only permitted for non-privileged roles.
+    // Administrator accounts are provisioned separately (see scripts/createAdmin.js).
+    const allowedSelfRoles = ['Farmer', 'Distributor', 'Transport', 'Retailer', 'Consumer', 'Seller', 'Financier'];
+    if (!allowedSelfRoles.includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid role selected for registration',
+      });
+    }
+
     // Check if user already exists
     const userExists = await User.findOne({ 
       $or: [{ email }, { walletAddress }] 
@@ -31,6 +41,15 @@ exports.register = async (req, res) => {
       role,
       phoneNumber,
       organization,
+      ...(role === 'Financier'
+        ? {
+            financierProfile: {
+              organizationName: organization || '',
+              contactNumber: phoneNumber || '',
+              verificationStatus: 'Pending',
+            },
+          }
+        : {}),
     });
 
     // Generate token
@@ -46,6 +65,8 @@ exports.register = async (req, res) => {
           email: user.email,
           walletAddress: user.walletAddress,
           role: user.role,
+          sellerProfile: user.sellerProfile,
+          financierProfile: user.financierProfile,
         },
         token,
       },
@@ -118,6 +139,8 @@ exports.login = async (req, res) => {
           email: user.email,
           walletAddress: user.walletAddress,
           role: user.role,
+          sellerProfile: user.sellerProfile,
+          financierProfile: user.financierProfile,
         },
         token,
       },
@@ -153,6 +176,8 @@ exports.getMe = async (req, res) => {
           phoneNumber: user.phoneNumber,
           organization: user.organization,
           farmerProfile: user.farmerProfile,
+          sellerProfile: user.sellerProfile,
+          financierProfile: user.financierProfile,
           createdAt: user.createdAt,
         },
       },

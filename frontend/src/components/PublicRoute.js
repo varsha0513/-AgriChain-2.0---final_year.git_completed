@@ -10,7 +10,9 @@ const PublicRoute = ({ children }) => {
   }
 
   if (user) {
-    return <Navigate to={`/dashboard/${user.role.toLowerCase()}`} replace />;
+    const destination =
+      user.role === 'Financier' ? '/finance' : `/dashboard/${user.role.toLowerCase()}`;
+    return <Navigate to={destination} replace />;
   }
 
   return children;

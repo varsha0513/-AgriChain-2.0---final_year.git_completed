@@ -1,0 +1,96 @@
+{
+  "generatedAt": "2026-12-11T15:55:50.940Z",
+  "mode": "static-artifact-manifest-check",
+  "contracts": {
+    "SupplyChain": {
+      "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      "chainId": "31337",
+      "artifact": "blockchain/artifacts/contracts/SupplyChain.sol/SupplyChain.json",
+      "artifactBytes": 17073,
+      "artifactKeccak256": "0x4292ce07427367f6ad54a0ebd48ad1cf82563bfa81a67be8f0193f3cb6c11d9f",
+      "immutableBytesLinked": false,
+      "expectedRuntimeCodeHash": "0x4292ce07427367f6ad54a0ebd48ad1cf82563bfa81a67be8f0193f3cb6c11d9f",
+      "match": true
+    },
+    "MarketplaceEscrow": {
+      "address": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+      "chainId": "31337",
+      "artifact": "blockchain/artifacts/contracts/MarketplaceEscrow.sol/MarketplaceEscrow.json",
+      "artifactBytes": 6357,
+      "artifactKeccak256": "0xf5f731a3866674132e5f8a7d7863d46ccb713be663353a5de3138b25b39be86f",
+      "immutableBytesLinked": false,
+      "expectedRuntimeCodeHash": "0xf5f731a3866674132e5f8a7d7863d46ccb713be663353a5de3138b25b39be86f",
+      "match": true
+    },
+    "CropSaleSettlement": {
+      "address": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+      "chainId": "31337",
+      "artifact": "blockchain/artifacts/contracts/CropSaleSettlement.sol/CropSaleSettlement.json",
+      "artifactBytes": 15975,
+      "artifactKeccak256": "0x7f3985d827681f7bcdcd3feba19f7b82efe06334b86fe0e4c32510c39ebadc9b",
+      "immutableBytesLinked": true,
+      "expectedRuntimeCodeHash": "0x7f3985d827681f7bcdcd3feba19f7b82efe06334b86fe0e4c32510c39ebadc9b",
+      "match": true
+    },
+    "Microloan": {
+      "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+      "chainId": "31337",
+      "artifact": "blockchain/artifacts/contracts/Microloan.sol/Microloan.json",
+      "artifactBytes": 13933,
+      "artifactKeccak256": "0x2661204386b405af8430cedcaebe0293fdb87421a059f1f2ddf7a4f7bcb13aae",
+      "immutableBytesLinked": false,
+      "expectedRuntimeCodeHash": "0x2661204386b405af8430cedcaebe0293fdb87421a059f1f2ddf7a4f7bcb13aae",
+      "match": true
+    },
+    "EvidenceRegistry": {
+      "address": "0x09635F643e140090A9A8Dcd712eD6285858ceBef",
+      "chainId": "31337",
+      "artifact": "blockchain/artifacts/contracts/EvidenceRegistry.sol/EvidenceRegistry.json",
+      "artifactBytes": 3999,
+      "artifactKeccak256": "0xf35cc4671e8d19eb792b5e8d6e8cef8fe2be34e90f7fae943e33911bad5af52c",
+      "immutableBytesLinked": false,
+      "expectedRuntimeCodeHash": null,
+      "match": null
+    }
+  },
+  "crossLinks": {
+    "chainIdAll31337": true,
+    "settlementSupplyChainMatches": true,
+    "settlementMicroloanMatches": true,
+    "microloanAuthorizedSettlementMatches": true,
+    "evidenceRegistryPrePostHashesStable": true,
+    "evidenceRegistryPreservedPrior": true,
+    "evidenceRegistryPostContracts": [
+      {
+        "label": "SupplyChain",
+        "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+        "codeHash": "0x4292ce07427367f6ad54a0ebd48ad1cf82563bfa81a67be8f0193f3cb6c11d9f",
+        "codeBytes": 17073,
+        "deployed": true
+      },
+      {
+        "label": "MarketplaceEscrow",
+        "address": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+        "codeHash": "0xf5f731a3866674132e5f8a7d7863d46ccb713be663353a5de3138b25b39be86f",
+        "codeBytes": 6357,
+        "deployed": true
+      },
+      {
+        "label": "CropSaleSettlement",
+        "address": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
+        "codeHash": "0x7f3985d827681f7bcdcd3feba19f7b82efe06334b86fe0e4c32510c39ebadc9b",
+        "codeBytes": 15975,
+        "deployed": true
+      },
+      {
+        "label": "Microloan",
+        "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+        "codeHash": "0x2661204386b405af8430cedcaebe0293fdb87421a059f1f2ddf7a4f7bcb13aae",
+        "codeBytes": 13933,
+        "deployed": true
+      }
+    ]
+  },
+  "evidenceRegistryInvalidatedPrior": false,
+  "result": "PASS"
+}

@@ -21,38 +21,35 @@ import {
   MapPin,
   Search,
   Filter,
-  Upload,
   Copy,
   AlertCircle,
-  ChevronRight,
   TrendingUp,
   Navigation,
   FileText,
   Calendar,
   Bell,
-  LogOut,
   RefreshCw,
   Download,
-  ExternalLink,
   Image as ImageIcon,
   User,
   DollarSign,
   Hash,
-  Edit3,
   Zap,
+  Info,
 } from 'lucide-react';
-import axios from 'axios';
 import Navbar from '../../components/Navbar';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
-import Modal from '../../components/Modal';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import TrackingMap from '../../components/TrackingMap';
 import { useAuth } from '../../context/AuthContext';
 import { batchAPI, transportAPI } from '../../services/api';
 import SupplyChainABI from '../../contracts/SupplyChain.json';
 
+const isRealTxHash = (hash) => /^0x[a-fA-F0-9]{64}$/.test(String(hash || ''));
+
 const TransportDashboard = () => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [batches, setBatches] = useState([]);
   const [filteredBatches, setFilteredBatches] = useState([]);
@@ -74,16 +71,20 @@ const TransportDashboard = () => {
   // GPS Tracking
   const [gpsLocation, setGpsLocation] = useState(null);
   const [gpsError, setGpsError] = useState('');
-  const [gpsLoading, setGpsLoading] = useState(false);
+  const [, setGpsLoading] = useState(false);
   const [trackingBatch, setTrackingBatch] = useState(false);
-  const gpsIntervalRef = useRef(null);
+  const [trackingBatchId, setTrackingBatchId] = useState('');
+  const [trackingState, setTrackingState] = useState(null);
+  const [trackingAnalytics, setTrackingAnalytics] = useState(null);
+  const [trackingConsent, setTrackingConsent] = useState(false);
+  const [geofenceDraft, setGeofenceDraft] = useState({ label: '', latitude: '', longitude: '', radiusMeters: 500 });
+  const [trackingMessage, setTrackingMessage] = useState('');
   const gpsWatchRef = useRef(null);
   const lastLocationSyncRef = useRef(0);
   const batchesRef = useRef([]);
   
   // Blockchain
   const [blockchainBatches, setBlockchainBatches] = useState([]);
-  const [transactionHistory, setTransactionHistory] = useState([]);
   const [contract, setContract] = useState(null);
 
   // Stats
@@ -122,18 +123,15 @@ const TransportDashboard = () => {
       contactNumber: '',
     };
   });
-
-  const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     initializeBlockchain();
     fetchBatches();
     loadNotifications();
 
-    const stopTracking = startGPSTracking();
     return () => {
-      if (typeof stopTracking === 'function') {
-        stopTracking();
+      if (gpsWatchRef.current !== null) {
+        navigator.geolocation.clearWatch(gpsWatchRef.current);
+        gpsWatchRef.current = null;
       }
     };
   }, []);
@@ -203,7 +201,11 @@ const TransportDashboard = () => {
   /**
    * Start GPS Tracking
    */
-  const startGPSTracking = () => {
+  const startGPSTracking = (batchId = trackingBatchId) => {
+    if (!batchId) {
+      setGpsError('Select a shipment before starting location tracking.');
+      return undefined;
+    }
     if (!('geolocation' in navigator)) {
       setGpsError('GPS is not supported in this browser.');
       return undefined;
@@ -211,36 +213,27 @@ const TransportDashboard = () => {
 
     const syncLiveLocation = async (position) => {
       const now = Date.now();
-      // Throttle API sync to around every 8 seconds
       if (now - lastLocationSyncRef.current < 8000) {
         return;
       }
-
-      const activeTransportBatches = (batchesRef.current || []).filter(
-        (b) => b.currentOwnerRole === 'Transport' && b.status !== 'Delivered'
-      );
-
-      if (activeTransportBatches.length === 0) {
-        return;
-      }
-
       lastLocationSyncRef.current = now;
-      const payload = {
+
+      await transportAPI.updateLocation({
+        batchId,
         coordinates: {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
+          accuracy: Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : undefined,
+          speed: Number.isFinite(position.coords.speed) && position.coords.speed !== null ? position.coords.speed : undefined,
+          heading:
+            Number.isFinite(position.coords.heading) && position.coords.heading !== null
+              ? position.coords.heading
+              : undefined,
+          source: 'device',
+          recordedAt: new Date(position.timestamp || Date.now()).toISOString(),
         },
-      };
-
-      await Promise.all(
-        activeTransportBatches.map((batch) =>
-          transportAPI.updateLocation({
-            batchId: batch.batchId,
-            ...payload,
-            location: batch.location || 'In Transit',
-          })
-        )
-      );
+        location: 'In Transit',
+      });
     };
 
     const handleLocationUpdate = (position) => {
@@ -295,17 +288,125 @@ const TransportDashboard = () => {
     };
   };
 
-  /**
-   * Fetch batches assigned to this transport partner
-   */
+  const loadTrackingAnalytics = async (batchId = trackingBatchId) => {
+    if (!batchId) return;
+    try {
+      const response = await transportAPI.getTrackingAnalytics(batchId);
+      const data = response?.data || {};
+      setTrackingAnalytics(data);
+      if (data.tracking) setTrackingState(data.tracking);
+      if (data.geofence?.center) {
+        setGeofenceDraft({
+          label: data.geofence.label || '',
+          latitude: data.geofence.center.latitude,
+          longitude: data.geofence.center.longitude,
+          radiusMeters: data.geofence.radiusMeters || 500,
+        });
+      }
+    } catch (error) {
+      setTrackingMessage(error.message || 'Unable to load tracking analytics.');
+    }
+  };
+
+  const startTrackingForBatch = async () => {
+    if (!trackingBatchId) {
+      setTrackingMessage('Select a shipment first.');
+      return;
+    }
+    if (!trackingConsent) {
+      setTrackingMessage('Confirm that you consent to share this device location while tracking is active.');
+      return;
+    }
+    try {
+      setTrackingBatch(true);
+      setTrackingMessage('');
+      const response = await transportAPI.startTracking(trackingBatchId, true, 15);
+      setTrackingState(response?.data?.tracking || null);
+      setTrackingMessage('Tracking started. Keep this tab open while the browser shares location.');
+      startGPSTracking(trackingBatchId);
+      await loadTrackingAnalytics(trackingBatchId);
+    } catch (error) {
+      setTrackingMessage(error.message || 'Failed to start tracking.');
+    } finally {
+      setTrackingBatch(false);
+    }
+  };
+
+  const pauseTrackingForBatch = async () => {
+    if (!trackingBatchId) return;
+    try {
+      if (gpsWatchRef.current !== null) {
+        navigator.geolocation.clearWatch(gpsWatchRef.current);
+        gpsWatchRef.current = null;
+      }
+      const response = await transportAPI.pauseTracking(trackingBatchId);
+      setTrackingState(response?.data?.tracking || null);
+      setTrackingMessage('Tracking paused. No location is shared until you resume.');
+    } catch (error) {
+      setTrackingMessage(error.message || 'Failed to pause tracking.');
+    }
+  };
+
+  const resumeTrackingForBatch = async () => {
+    if (!trackingBatchId) return;
+    try {
+      const response = await transportAPI.resumeTracking(trackingBatchId);
+      setTrackingState(response?.data?.tracking || null);
+      setTrackingMessage('Tracking resumed. The browser will continue sharing location while this tab is open.');
+      startGPSTracking(trackingBatchId);
+    } catch (error) {
+      setTrackingMessage(error.message || 'Failed to resume tracking.');
+    }
+  };
+
+  const stopTrackingForBatch = async () => {
+    if (!trackingBatchId) return;
+    try {
+      if (gpsWatchRef.current !== null) {
+        navigator.geolocation.clearWatch(gpsWatchRef.current);
+        gpsWatchRef.current = null;
+      }
+      const response = await transportAPI.stopTracking(trackingBatchId);
+      setTrackingState(response?.data?.tracking || null);
+      setTrackingMessage('Tracking stopped for this shipment.');
+    } catch (error) {
+      setTrackingMessage(error.message || 'Failed to stop tracking.');
+    }
+  };
+
+  const saveGeofence = async () => {
+    if (!trackingBatchId) {
+      setTrackingMessage('Select a shipment first.');
+      return;
+    }
+    const latitude = Number(geofenceDraft.latitude);
+    const longitude = Number(geofenceDraft.longitude);
+    const radiusMeters = Number(geofenceDraft.radiusMeters);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      setTrackingMessage('Enter a numeric geofence latitude and longitude.');
+      return;
+    }
+    try {
+      const response = await transportAPI.setGeofence(trackingBatchId, {
+        enabled: true,
+        label: geofenceDraft.label,
+        center: { latitude, longitude },
+        radiusMeters,
+      });
+      setTrackingMessage(response?.message || 'Geofence saved.');
+      await loadTrackingAnalytics(trackingBatchId);
+    } catch (error) {
+      setTrackingMessage(error.message || 'Failed to save geofence.');
+    }
+  };
   const fetchBatches = async () => {
     try {
       setLoading(true);
-      console.log('🚚 [Transport Dashboard] Fetching assigned batches...');
+      console.log('ÃƒÂ°Ã…Â¸Ã…Â¡Ã…Â¡ [Transport Dashboard] Fetching assigned batches...');
       const response = await batchAPI.getMyTransportBatches();
 
-      console.log('📦 [Transport Dashboard] Response:', response);
-      console.log('📊 [Transport Dashboard] Assigned batches count:', response.data?.length || 0);
+      console.log('ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã‚Â¦ [Transport Dashboard] Response:', response);
+      console.log('ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã…Â  [Transport Dashboard] Assigned batches count:', response.data?.length || 0);
 
       if (response.success) {
         let nextBatches = response.data || [];
@@ -342,13 +443,13 @@ const TransportDashboard = () => {
         // Only show batches assigned to this transport partner.
         setBatches(nextBatches);
         calculateStats(nextBatches);
-        console.log('✅ [Transport Dashboard] Assigned batches set successfully:', nextBatches.length);
+        console.log('ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ [Transport Dashboard] Assigned batches set successfully:', nextBatches.length);
       } else {
-        console.error('❌ [Transport Dashboard] Failed to fetch assigned batches:', response);
+        console.error('ÃƒÂ¢Ã‚ÂÃ…â€™ [Transport Dashboard] Failed to fetch assigned batches:', response);
         showNotification('error', 'Failed to fetch assigned batches');
       }
     } catch (error) {
-      console.error('❌ [Transport Dashboard] Error fetching assigned batches:', error);
+      console.error('ÃƒÂ¢Ã‚ÂÃ…â€™ [Transport Dashboard] Error fetching assigned batches:', error);
       console.error('Error details:', error.response?.data || error.message);
       showNotification('error', 'Failed to fetch assigned batches: ' + (error.response?.data?.message || error.message));
     } finally {
@@ -379,6 +480,7 @@ const TransportDashboard = () => {
       ipfsHash: batch.ipfsHash,
       status: batch.status,
       productName: batch.productName,
+      provenance: batch.provenance,
     }));
     
     setBlockchainBatches(transactions);
@@ -427,7 +529,7 @@ const TransportDashboard = () => {
     try {
       setUpdatingStatus(true);
       
-      console.log('🚀 Sending status update:', {
+      console.log('ÃƒÂ°Ã…Â¸Ã…Â¡Ã¢â€šÂ¬ Sending status update:', {
         batchId: selectedBatch.batchId,
         status: statusUpdate.status,
         location: statusUpdate.location,
@@ -458,7 +560,7 @@ const TransportDashboard = () => {
           : null,
       });
 
-      console.log('✅ Status update response:', response);
+      console.log('ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Status update response:', response);
 
       if (response.success) {
         // Update local state
@@ -496,11 +598,11 @@ const TransportDashboard = () => {
         // Refresh batches from server
         fetchBatches();
       } else {
-        console.error('❌ Update failed:', response);
+        console.error('ÃƒÂ¢Ã‚ÂÃ…â€™ Update failed:', response);
         showNotification('error', response.message || 'Failed to update status');
       }
     } catch (error) {
-      console.error('❌ Status update error:', error);
+      console.error('ÃƒÂ¢Ã‚ÂÃ…â€™ Status update error:', error);
       console.error('Error details:', error.response?.data || error.message);
       showNotification('error', error.response?.data?.message || error.message || 'Failed to update status');
     } finally {
@@ -544,6 +646,7 @@ const TransportDashboard = () => {
                 ...b, 
                 status: 'Delivered',
                 blockchainHash: response.data.blockchainHash,
+                provenance: response.data.provenance,
                 deliveredAt: new Date().toISOString(),
                 deliveryProof: deliveryData
               }
@@ -921,6 +1024,10 @@ const TransportDashboard = () => {
     );
   }
 
+  const trackableBatches = (batches || []).filter(
+    (batch) => batch.currentOwnerRole === 'Transport' && batch.status !== 'Delivered'
+  );
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
@@ -936,7 +1043,7 @@ const TransportDashboard = () => {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">
-                Welcome back, {user?.name}! 🚚
+                Welcome back, {user?.name}! ÃƒÂ°Ã…Â¸Ã…Â¡Ã…Â¡
               </h1>
               <p className="text-gray-600 mt-2">
                 Manage transport operations and track deliveries
@@ -1256,7 +1363,7 @@ const TransportDashboard = () => {
                               <Truck className="w-4 h-4" />
                               <span>Vehicle</span>
                             </motion.button>
-                            {batch.blockchainHash && (
+                            {isRealTxHash(batch.provenance?.txHash || batch.blockchainHash) && (
                               <motion.button
                                 whileHover={{ scale: 1.08 }}
                                 whileTap={{ scale: 0.95 }}
@@ -1481,89 +1588,187 @@ const TransportDashboard = () => {
         {/* GPS Location Tracker */}
         <motion.div variants={itemVariants} className="mt-6">
           <Card>
-            <div className="mb-4 flex items-start justify-between">
-              <div>
-                <h2 className="text-xl font-bold text-gray-900 flex items-center">
-                  <Navigation className="w-5 h-5 mr-2 text-blue-600" />
-                  GPS Vehicle Tracking
-                </h2>
-                <p className="text-sm text-gray-600">Real-time location of transport vehicle</p>
-              </div>
-              <Button
-                variant="outline"
-                onClick={startGPSTracking}
-                icon={RefreshCw}
-              >
-                {gpsLoading ? 'Detecting...' : 'Enable GPS'}
-              </Button>
+            <div className="mb-4">
+              <h2 className="text-xl font-bold text-gray-900 flex items-center">
+                <Navigation className="w-5 h-5 mr-2 text-blue-600" />
+                GPS Vehicle Tracking
+              </h2>
+              <p className="text-sm text-gray-600">
+                Location is shared only after you explicitly start tracking for one shipment. The server does not run
+                continuous background tracking; closing this tab stops updates.
+              </p>
             </div>
 
+            <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-4">
+              <div className="md:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-gray-600">Shipment</label>
+                <select
+                  value={trackingBatchId}
+                  onChange={(event) => {
+                    setTrackingBatchId(event.target.value);
+                    setTrackingAnalytics(null);
+                    setTrackingState(null);
+                    setTrackingMessage('');
+                    if (event.target.value) loadTrackingAnalytics(event.target.value);
+                  }}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="">Select a shipment...</option>
+                  {trackableBatches.map((batch) => (
+                    <option key={batch.batchId} value={batch.batchId}>
+                      {batch.batchId} - {batch.productName || batch.cropType || 'Shipment'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-end gap-2 md:col-span-2">
+                <Button
+                  variant="outline"
+                  onClick={startTrackingForBatch}
+                  disabled={trackingBatch || !trackingBatchId || trackingState?.status === 'active'}
+                >
+                  {trackingBatch ? 'Starting...' : 'Start'}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={pauseTrackingForBatch}
+                  disabled={trackingState?.status !== 'active'}
+                >
+                  Pause
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={resumeTrackingForBatch}
+                  disabled={trackingState?.status !== 'paused'}
+                >
+                  Resume
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={stopTrackingForBatch}
+                  disabled={!['active', 'paused'].includes(trackingState?.status)}
+                >
+                  Stop
+                </Button>
+                <Button variant="outline" icon={RefreshCw} onClick={() => loadTrackingAnalytics()}>
+                  Refresh
+                </Button>
+              </div>
+            </div>
+
+            <label className="mb-4 flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">
+              <input
+                type="checkbox"
+                checked={trackingConsent}
+                onChange={(event) => setTrackingConsent(event.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                I consent to sharing this device&apos;s approximate and precise location with the AgriChain backend for
+                the selected shipment. I understand location data is not placed on the public blockchain and that I can
+                pause or stop at any time.
+              </span>
+            </label>
+
+            {trackingMessage && (
+              <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
+                {trackingMessage}
+              </div>
+            )}
             {gpsError && (
               <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                 {gpsError}
               </div>
             )}
 
-            {gpsLocation ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-blue-900 mb-2">Current Latitude</p>
-                      <p className="text-2xl font-bold text-blue-700">{gpsLocation.latitude.toFixed(6)}°</p>
-                    </div>
-                    <MapPin className="w-8 h-8 text-blue-600" />
-                  </div>
-                </div>
-
-                <div className="bg-green-50 rounded-lg p-4 border border-green-200">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-green-900 mb-2">Current Longitude</p>
-                      <p className="text-2xl font-bold text-green-700">{gpsLocation.longitude.toFixed(6)}°</p>
-                    </div>
-                    <Navigation className="w-8 h-8 text-green-600" />
-                  </div>
-                </div>
-
-                <div className="col-span-1 md:col-span-2 bg-gray-50 rounded-lg p-4 border border-gray-200">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-700 mb-1">Last Updated</p>
-                      <p className="text-sm text-gray-600">{gpsLocation.timestamp}</p>
-                      <p className="text-xs text-gray-500 mt-1">Accuracy: ±{gpsLocation.accuracy?.toFixed(0)}m</p>
-                    </div>
-                    <a
-                      href={`https://www.google.com/maps?q=${gpsLocation.latitude},${gpsLocation.longitude}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      <span>View on Google Maps</span>
-                    </a>
-                  </div>
-                </div>
+            <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-4">
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                <p className="text-xs font-semibold text-gray-500">Status</p>
+                <p className="text-lg font-bold capitalize text-gray-900">{trackingState?.status || 'not-started'}</p>
               </div>
-            ) : (
-              <div className="rounded-lg border border-gray-200 bg-gray-50 p-6 text-center">
-                <Navigation className="w-10 h-10 text-gray-400 mx-auto mb-2" />
-                <p className="text-sm text-gray-700">GPS not available yet.</p>
-                <p className="text-xs text-gray-500 mt-1">Click Enable GPS and allow browser permission.</p>
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                <p className="text-xs font-semibold text-gray-500">Distance recorded</p>
+                <p className="text-lg font-bold text-gray-900">
+                  {trackingAnalytics?.analytics?.distanceKm ?? 0} km
+                </p>
               </div>
-            )}
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                <p className="text-xs font-semibold text-gray-500">GPS points</p>
+                <p className="text-lg font-bold text-gray-900">{trackingAnalytics?.analytics?.pingCount ?? 0}</p>
+              </div>
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                <p className="text-xs font-semibold text-gray-500">Flagged points</p>
+                <p className="text-lg font-bold text-gray-900">
+                  {trackingAnalytics?.analytics?.suspiciousPingCount ?? 0}
+                </p>
+              </div>
+            </div>
+
+            <TrackingMap
+              points={
+                trackingAnalytics?.pings?.length
+                  ? trackingAnalytics.pings
+                  : gpsLocation
+                    ? [{ ...gpsLocation, location: 'Current device position' }]
+                    : []
+              }
+              geofence={trackingAnalytics?.geofence?.enabled ? trackingAnalytics.geofence : null}
+              height={320}
+            />
+
+            <div className="mt-4 rounded-lg border border-gray-200 p-4">
+              <h3 className="mb-2 text-sm font-bold text-gray-800">Delivery geofence (optional)</h3>
+              <p className="mb-3 text-xs text-gray-500">
+                Crossing a geofence only records an enter/exit event. It never transfers ownership, releases escrow, or
+                confirms delivery.
+              </p>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+                <input
+                  placeholder="Label"
+                  value={geofenceDraft.label}
+                  onChange={(event) => setGeofenceDraft((prev) => ({ ...prev, label: event.target.value }))}
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm md:col-span-2"
+                />
+                <input
+                  placeholder="Latitude"
+                  value={geofenceDraft.latitude}
+                  onChange={(event) => setGeofenceDraft((prev) => ({ ...prev, latitude: event.target.value }))}
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                />
+                <input
+                  placeholder="Longitude"
+                  value={geofenceDraft.longitude}
+                  onChange={(event) => setGeofenceDraft((prev) => ({ ...prev, longitude: event.target.value }))}
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                />
+                <input
+                  type="number"
+                  min="50"
+                  max="50000"
+                  placeholder="Radius (m)"
+                  value={geofenceDraft.radiusMeters}
+                  onChange={(event) => setGeofenceDraft((prev) => ({ ...prev, radiusMeters: event.target.value }))}
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <Button className="mt-3" variant="outline" onClick={saveGeofence} disabled={!trackingBatchId}>
+                Save geofence
+              </Button>
+            </div>
           </Card>
         </motion.div>
 
-        {/* Blockchain Transaction History */}
+        {/* Recent Batch Activity */}
         <motion.div variants={itemVariants} className="mt-6">
           <Card>
             <div className="mb-4">
               <h2 className="text-xl font-bold text-gray-900 flex items-center">
                 <FileText className="w-5 h-5 mr-2 text-purple-600" />
-                Blockchain Transaction History
+                Recent Batch Activity
               </h2>
-              <p className="text-sm text-gray-600">Transport actions recorded on blockchain</p>
+              <p className="text-sm text-gray-600">
+                Database records; a batch is only marked confirmed when on-chain verification succeeds.
+              </p>
             </div>
 
             {blockchainBatches.length === 0 ? (
@@ -1582,6 +1787,7 @@ const TransportDashboard = () => {
                       <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Farmer</th>
                       <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Current Owner</th>
                       <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Created On</th>
+                      <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">On-chain</th>
                       <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Status</th>
                     </tr>
                   </thead>
@@ -1607,6 +1813,15 @@ const TransportDashboard = () => {
                         </td>
                         <td className="py-3 px-4 text-xs text-gray-600">
                           {txn.timestamp}
+                        </td>
+                        <td className="py-3 px-4 text-xs text-gray-600">
+                          {txn.provenance?.status === 'confirmed'
+                            ? 'Confirmed'
+                            : txn.provenance?.status === 'pending'
+                            ? 'Pending'
+                            : txn.provenance?.status === 'legacy-demo'
+                            ? 'Demo (off-chain)'
+                            : 'Off-chain'}
                         </td>
                         <td className="py-3 px-4">
                           <span className={`px-2 py-1 text-xs rounded-full font-semibold ${
@@ -1760,7 +1975,7 @@ const TransportDashboard = () => {
                 {statusUpdate.status === 'Delivered' && (
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                     <p className="text-sm text-blue-900 font-medium">
-                      💡 For delivery confirmation, please use the "Confirm Delivery" button with proof upload
+                      ÃƒÂ°Ã…Â¸Ã¢â‚¬â„¢Ã‚Â¡ For delivery confirmation, please use the "Confirm Delivery" button with proof upload
                     </p>
                   </div>
                 )}
@@ -1929,9 +2144,9 @@ const TransportDashboard = () => {
                   <div className="flex items-start space-x-3">
                     <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5" />
                     <div>
-                      <p className="text-sm font-medium text-blue-900">Blockchain Recording</p>
+                      <p className="text-sm font-medium text-blue-900">Chain recording depends on configuration</p>
                       <p className="text-xs text-blue-700 mt-1">
-                        This delivery will be recorded on the blockchain with a unique transaction hash for immutability and transparency.
+                        If a contract signer is configured, this delivery is written on-chain and verified. Otherwise it is stored off-chain and clearly labeled as such.
                       </p>
                     </div>
                   </div>
@@ -1986,9 +2201,9 @@ const TransportDashboard = () => {
             >
               {/* Modal Header */}
               <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-6 rounded-t-2xl">
-                <h3 className="text-2xl font-bold text-white">Blockchain Verification</h3>
+                <h3 className="text-2xl font-bold text-white">Blockchain Record</h3>
                 <p className="text-purple-100 text-sm mt-1">
-                  Immutable delivery record
+                  Only trust hashes that were verified against the configured contract.
                 </p>
               </div>
 
@@ -2000,52 +2215,54 @@ const TransportDashboard = () => {
                     Transaction Hash
                   </label>
                   <div className="flex items-center space-x-2 bg-gray-50 p-3 rounded-lg">
-                    <code className="flex-1 text-sm font-mono text-gray-900 overflow-x-auto">
-                      {selectedBatch.blockchainHash || '0x' + Math.random().toString(16).substr(2, 64)}
+                    <code className="flex-1 text-sm font-mono text-gray-900 overflow-x-auto break-all">
+                      {isRealTxHash(selectedBatch.provenance?.txHash || selectedBatch.blockchainHash)
+                        ? (selectedBatch.provenance?.txHash || selectedBatch.blockchainHash)
+                        : 'No on-chain transaction recorded'}
                     </code>
-                    <motion.button
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.9 }}
-                      onClick={() => copyToClipboard(selectedBatch.blockchainHash)}
-                      className="p-2 bg-green-100 rounded-lg hover:bg-green-200 transition-colors"
-                    >
-                      <Copy className="w-4 h-4 text-green-700" />
-                    </motion.button>
-                  </div>
-                </div>
-
-                {/* Block Number */}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Block Number
-                  </label>
-                  <div className="bg-gray-50 p-3 rounded-lg">
-                    <p className="text-sm font-mono text-gray-900">
-                      #{Math.floor(Math.random() * 10000000)}
-                    </p>
+                    {isRealTxHash(selectedBatch.provenance?.txHash || selectedBatch.blockchainHash) && (
+                      <motion.button
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        onClick={() => copyToClipboard(selectedBatch.provenance?.txHash || selectedBatch.blockchainHash)}
+                        className="p-2 bg-green-100 rounded-lg hover:bg-green-200 transition-colors"
+                      >
+                        <Copy className="w-4 h-4 text-green-700" />
+                      </motion.button>
+                    )}
                   </div>
                 </div>
 
                 {/* Timestamp */}
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Timestamp
+                    Last Updated
                   </label>
                   <div className="bg-gray-50 p-3 rounded-lg">
                     <p className="text-sm text-gray-900">
-                      {formatDate(selectedBatch.deliveredAt || new Date().toISOString())}
+                      {formatDate(selectedBatch.deliveredAt || selectedBatch.updatedAt || selectedBatch.createdAt)}
                     </p>
                   </div>
                 </div>
 
                 {/* Info */}
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div className={`rounded-lg p-4 border ${
+                  isRealTxHash(selectedBatch.provenance?.txHash || selectedBatch.blockchainHash)
+                    ? 'bg-amber-50 border-amber-200'
+                    : 'bg-gray-50 border-gray-200'
+                }`}>
                   <div className="flex items-start space-x-3">
-                    <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
+                    <Info className="w-5 h-5 text-gray-600 mt-0.5" />
                     <div>
-                      <p className="text-sm font-medium text-green-900">Verified & Immutable</p>
-                      <p className="text-xs text-green-700 mt-1">
-                        This delivery has been permanently recorded on the blockchain and cannot be altered.
+                      <p className="text-sm font-medium text-gray-900">
+                        {isRealTxHash(selectedBatch.provenance?.txHash || selectedBatch.blockchainHash)
+                          ? 'Transaction hash present'
+                          : 'No blockchain transaction'}
+                      </p>
+                      <p className="text-xs text-gray-700 mt-1">
+                        {isRealTxHash(selectedBatch.provenance?.txHash || selectedBatch.blockchainHash)
+                          ? 'A hash alone is not proof of confirmation. Use the verification endpoint/UI to confirm the receipt on-chain.'
+                          : 'This delivery is currently stored off-chain only.'}
                       </p>
                     </div>
                   </div>
@@ -2191,7 +2408,7 @@ const TransportDashboard = () => {
                   onClick={() => {
                     // Save transport details to localStorage (persists across sessions)
                     localStorage.setItem('transportDetails', JSON.stringify(transportDetails));
-                    console.log('✅ Transport Details Saved:', transportDetails);
+                    console.log('ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Transport Details Saved:', transportDetails);
                     showNotification('success', 'Transport details saved successfully!');
                     setShowTransportDetailsModal(false);
                     // Keep transportDetails in state - don't reset!
@@ -2239,3 +2456,4 @@ const TransportDashboard = () => {
 };
 
 export default TransportDashboard;
+

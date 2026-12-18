@@ -1,6 +1,7 @@
 const { ethers } = require('ethers');
 const fs = require('fs');
 const path = require('path');
+const { assertCurrentDeployment, decorateBlockchainTransaction, getExpectedDeploymentId } = require('./deploymentGenerationService');
 
 /**
  * Blockchain Service - Comprehensive Ethereum Integration
@@ -12,6 +13,8 @@ class BlockchainService {
     this.contract = null;
     this.signer = null;
     this.contractAddress = null;
+    this.chainId = null;
+    this.deploymentId = null;
     this.initialized = false;
   }
 
@@ -22,25 +25,47 @@ class BlockchainService {
   async initialize() {
     try {
       // Connect to blockchain network (testnet or local)
-      const rpcUrl = process.env.BLOCKCHAIN_RPC_URL || 
-                     process.env.RPC_URL || 
-                     'https://sepolia.infura.io/v3/YOUR_INFURA_KEY';
-      
+      const rpcUrl = process.env.BLOCKCHAIN_RPC_URL ||
+                     process.env.RPC_URL ||
+                     'http://127.0.0.1:8545';
+
       this.provider = new ethers.JsonRpcProvider(rpcUrl);
-      
+
       // Test connection
       const network = await this.provider.getNetwork();
-      console.log(`✅ Connected to blockchain network: ${network.name} (Chain ID: ${network.chainId})`);
+      this.chainId = network.chainId.toString();
+      console.log(`Connected to blockchain network: ${network.name} (Chain ID: ${this.chainId})`);
 
       // Load contract deployment info
-      const deploymentPath = path.join(
-        __dirname,
-        '../../blockchain/deployment.json'
-      );
+      const deploymentEnv = String(process.env.SUPPLYCHAIN_DEPLOYMENT_FILE || '').trim();
+      const deploymentPath = deploymentEnv
+        ? (path.isAbsolute(deploymentEnv) ? deploymentEnv : path.resolve(deploymentEnv))
+        : path.join(__dirname, '../../blockchain/deployment.json');
       
       if (fs.existsSync(deploymentPath)) {
         const deployment = JSON.parse(fs.readFileSync(deploymentPath, 'utf8'));
-        this.contractAddress = deployment.address;
+        this.contractAddress = process.env.CONTRACT_ADDRESS || deployment.address;
+
+        if (deployment.chainId && String(deployment.chainId) !== this.chainId) {
+          console.warn(
+            `Deployment chain ID ${deployment.chainId} does not match connected chain ${this.chainId}; refusing to use stale contract address`
+          );
+          this.contractAddress = null;
+          return;
+        }
+
+        try {
+          const current = assertCurrentDeployment({
+            contractName: 'SupplyChain',
+            contractAddress: this.contractAddress,
+            chainId: this.chainId,
+          });
+          this.deploymentId = current.deploymentId;
+        } catch (deploymentError) {
+          console.warn(`Blockchain deployment generation check failed: ${deploymentError.message}`);
+          this.contractAddress = null;
+          return;
+        }
 
         // Load contract ABI
         const artifactPath = path.join(
@@ -55,16 +80,16 @@ class BlockchainService {
           // Initialize contract with read-only provider
           this.contract = new ethers.Contract(this.contractAddress, abi, this.provider);
           
-          console.log(`✅ Smart contract loaded at: ${this.contractAddress}`);
+          console.log(`âœ… Smart contract loaded at: ${this.contractAddress}`);
           this.initialized = true;
         } else {
-          console.warn('⚠️  Contract artifact not found. Compile the contract first.');
+          console.warn('âš ï¸  Contract artifact not found. Compile the contract first.');
         }
       } else {
-        console.warn('⚠️  Deployment file not found. Deploy the contract first.');
+        console.warn('âš ï¸  Deployment file not found. Deploy the contract first.');
       }
     } catch (error) {
-      console.error('❌ Blockchain initialization error:', error.message);
+      console.error('âŒ Blockchain initialization error:', error.message);
       // Don't throw - allow app to run with mock transactions
     }
   }
@@ -74,6 +99,43 @@ class BlockchainService {
    */
   isReady() {
     return this.initialized && this.contract !== null;
+  }
+
+  /**
+   * A write requires an initialized contract and an explicit signer key.
+   * When this is false, callers must record the action as off-chain, never
+   * as a fabricated on-chain transaction.
+   */
+  isWriteConfigured(privateKey) {
+    return this.isReady() && Boolean(privateKey) && Boolean(this.deploymentId || getExpectedDeploymentId());
+  }
+
+  assertWriteReady() {
+    if (!this.isReady()) {
+      throw new Error('Blockchain service not initialized');
+    }
+    const current = assertCurrentDeployment({
+      contractName: 'SupplyChain',
+      contractAddress: this.contractAddress,
+      chainId: this.chainId,
+    });
+    this.deploymentId = current.deploymentId;
+    return current;
+  }
+
+  getCurrentChainMetadata() {
+    const current = this.isReady()
+      ? assertCurrentDeployment({
+          contractName: 'SupplyChain',
+          contractAddress: this.contractAddress,
+          chainId: this.chainId,
+        })
+      : { deploymentId: getExpectedDeploymentId(), chainId: this.chainId || '', contractAddress: this.contractAddress || '' };
+    return {
+      contractAddress: current.contractAddress || this.contractAddress || '',
+      chainId: current.chainId || this.chainId || '',
+      deploymentId: current.deploymentId || '',
+    };
   }
 
   /**
@@ -99,19 +161,17 @@ class BlockchainService {
    */
   async createBatch(batchId, ipfsHash, privateKey) {
     try {
-      if (!this.isReady()) {
-        return this.mockTransaction('createBatch');
-      }
+      this.assertWriteReady();
 
       const contractWithSigner = this.getContractWithSigner(privateKey);
 
-      console.log(`📝 Creating batch ${batchId} on blockchain...`);
+      console.log(`ðŸ“ Creating batch ${batchId} on blockchain...`);
       const tx = await contractWithSigner.createBatch(batchId, ipfsHash);
       
-      console.log(`⏳ Transaction submitted: ${tx.hash}`);
+      console.log(`â³ Transaction submitted: ${tx.hash}`);
       const receipt = await tx.wait();
       
-      console.log(`✅ Batch created on block ${receipt.blockNumber}`);
+      console.log(`âœ… Batch created on block ${receipt.blockNumber}`);
 
       return {
         success: true,
@@ -122,7 +182,7 @@ class BlockchainService {
         timestamp: Date.now(),
       };
     } catch (error) {
-      console.error('❌ Blockchain createBatch error:', error);
+      console.error('âŒ Blockchain createBatch error:', error);
       throw new Error(`Blockchain transaction failed: ${error.message}`);
     }
   }
@@ -137,19 +197,17 @@ class BlockchainService {
    */
   async transferBatch(batchId, toAddress, updateMsg, privateKey) {
     try {
-      if (!this.isReady()) {
-        return this.mockTransaction('transferBatch');
-      }
+      this.assertWriteReady();
 
       const contractWithSigner = this.getContractWithSigner(privateKey);
 
-      console.log(`📝 Transferring batch ${batchId} to ${toAddress}...`);
+      console.log(`ðŸ“ Transferring batch ${batchId} to ${toAddress}...`);
       const tx = await contractWithSigner.transferBatch(batchId, toAddress, updateMsg);
       
-      console.log(`⏳ Transaction submitted: ${tx.hash}`);
+      console.log(`â³ Transaction submitted: ${tx.hash}`);
       const receipt = await tx.wait();
       
-      console.log(`✅ Batch transferred on block ${receipt.blockNumber}`);
+      console.log(`âœ… Batch transferred on block ${receipt.blockNumber}`);
 
       return {
         success: true,
@@ -160,7 +218,7 @@ class BlockchainService {
         timestamp: Date.now(),
       };
     } catch (error) {
-      console.error('❌ Blockchain transferBatch error:', error);
+      console.error('âŒ Blockchain transferBatch error:', error);
       throw new Error(`Blockchain transaction failed: ${error.message}`);
     }
   }
@@ -174,19 +232,17 @@ class BlockchainService {
    */
   async assignTransporter(batchId, transporterAddress, privateKey) {
     try {
-      if (!this.isReady()) {
-        return this.mockTransaction('assignTransporter');
-      }
+      this.assertWriteReady();
 
       const contractWithSigner = this.getContractWithSigner(privateKey);
 
-      console.log(`📝 Assigning transporter ${transporterAddress} to batch ${batchId}...`);
+      console.log(`ðŸ“ Assigning transporter ${transporterAddress} to batch ${batchId}...`);
       const tx = await contractWithSigner.assignTransporter(batchId, transporterAddress);
 
-      console.log(`⏳ Transaction submitted: ${tx.hash}`);
+      console.log(`â³ Transaction submitted: ${tx.hash}`);
       const receipt = await tx.wait();
 
-      console.log(`✅ Transporter assigned on block ${receipt.blockNumber}`);
+      console.log(`âœ… Transporter assigned on block ${receipt.blockNumber}`);
 
       return {
         success: true,
@@ -197,7 +253,7 @@ class BlockchainService {
         timestamp: Date.now(),
       };
     } catch (error) {
-      console.error('❌ Blockchain assignTransporter error:', error);
+      console.error('âŒ Blockchain assignTransporter error:', error);
       throw new Error(`Blockchain transaction failed: ${error.message}`);
     }
   }
@@ -225,7 +281,7 @@ class BlockchainService {
         exists: assignment[3],
       };
     } catch (error) {
-      console.error('❌ Blockchain getTransportAssignment error:', error);
+      console.error('âŒ Blockchain getTransportAssignment error:', error);
       return null;
     }
   }
@@ -240,19 +296,17 @@ class BlockchainService {
    */
   async updateBatchStatus(batchId, status, location, privateKey) {
     try {
-      if (!this.isReady()) {
-        return this.mockTransaction('updateStatus');
-      }
+      this.assertWriteReady();
 
       const contractWithSigner = this.getContractWithSigner(privateKey);
 
-      console.log(`📝 Updating status for batch ${batchId}: ${status}...`);
+      console.log(`ðŸ“ Updating status for batch ${batchId}: ${status}...`);
       const tx = await contractWithSigner.updateStatus(batchId, status, location);
       
-      console.log(`⏳ Transaction submitted: ${tx.hash}`);
+      console.log(`â³ Transaction submitted: ${tx.hash}`);
       const receipt = await tx.wait();
       
-      console.log(`✅ Status updated on block ${receipt.blockNumber}`);
+      console.log(`âœ… Status updated on block ${receipt.blockNumber}`);
 
       return {
         success: true,
@@ -263,7 +317,7 @@ class BlockchainService {
         timestamp: Date.now(),
       };
     } catch (error) {
-      console.error('❌ Blockchain updateStatus error:', error);
+      console.error('âŒ Blockchain updateStatus error:', error);
       throw new Error(`Blockchain transaction failed: ${error.message}`);
     }
   }
@@ -277,19 +331,17 @@ class BlockchainService {
    */
   async confirmDelivery(batchId, recipientName, privateKey) {
     try {
-      if (!this.isReady()) {
-        return this.mockTransaction('confirmDelivery');
-      }
+      this.assertWriteReady();
 
       const contractWithSigner = this.getContractWithSigner(privateKey);
 
-      console.log(`📝 Confirming delivery for batch ${batchId}...`);
+      console.log(`ðŸ“ Confirming delivery for batch ${batchId}...`);
       const tx = await contractWithSigner.confirmDelivery(batchId, recipientName);
       
-      console.log(`⏳ Transaction submitted: ${tx.hash}`);
+      console.log(`â³ Transaction submitted: ${tx.hash}`);
       const receipt = await tx.wait();
       
-      console.log(`✅ Delivery confirmed on block ${receipt.blockNumber}`);
+      console.log(`âœ… Delivery confirmed on block ${receipt.blockNumber}`);
 
       return {
         success: true,
@@ -300,7 +352,7 @@ class BlockchainService {
         timestamp: Date.now(),
       };
     } catch (error) {
-      console.error('❌ Blockchain confirmDelivery error:', error);
+      console.error('âŒ Blockchain confirmDelivery error:', error);
       throw new Error(`Blockchain transaction failed: ${error.message}`);
     }
   }
@@ -314,19 +366,17 @@ class BlockchainService {
    */
   async recordQuality(batchId, qualityHash, privateKey) {
     try {
-      if (!this.isReady()) {
-        return this.mockTransaction('recordQuality');
-      }
+      this.assertWriteReady();
 
       const contractWithSigner = this.getContractWithSigner(privateKey);
 
-      console.log(`📝 Recording quality for batch ${batchId}...`);
+      console.log(`ðŸ“ Recording quality for batch ${batchId}...`);
       const tx = await contractWithSigner.recordQuality(batchId, qualityHash);
       
-      console.log(`⏳ Transaction submitted: ${tx.hash}`);
+      console.log(`â³ Transaction submitted: ${tx.hash}`);
       const receipt = await tx.wait();
       
-      console.log(`✅ Quality recorded on block ${receipt.blockNumber}`);
+      console.log(`âœ… Quality recorded on block ${receipt.blockNumber}`);
 
       return {
         success: true,
@@ -337,7 +387,7 @@ class BlockchainService {
         timestamp: Date.now(),
       };
     } catch (error) {
-      console.error('❌ Blockchain recordQuality error:', error);
+      console.error('âŒ Blockchain recordQuality error:', error);
       throw new Error(`Blockchain transaction failed: ${error.message}`);
     }
   }
@@ -367,7 +417,7 @@ class BlockchainService {
           };
         }
       } catch (error) {
-        console.warn('⚠️  Could not load transport assignment:', error.message);
+        console.warn('âš ï¸  Could not load transport assignment:', error.message);
       }
 
       return {
@@ -382,7 +432,7 @@ class BlockchainService {
         verified: true,
       };
     } catch (error) {
-      console.error('❌ Blockchain getBatch error:', error);
+      console.error('âŒ Blockchain getBatch error:', error);
       return null;
     }
   }
@@ -401,7 +451,7 @@ class BlockchainService {
       const history = await this.contract.getBatchHistory(batchId);
       return history;
     } catch (error) {
-      console.error('❌ Blockchain getBatchHistory error:', error);
+      console.error('âŒ Blockchain getBatchHistory error:', error);
       return [];
     }
   }
@@ -424,7 +474,7 @@ class BlockchainService {
         timestamp: Number(record.timestamp),
       }));
     } catch (error) {
-      console.error('❌ Blockchain getQualityRecords error:', error);
+      console.error('âŒ Blockchain getQualityRecords error:', error);
       return [];
     }
   }
@@ -442,7 +492,7 @@ class BlockchainService {
 
       return await this.contract.batchExistsCheck(batchId);
     } catch (error) {
-      console.error('❌ Blockchain verifyBatch error:', error);
+      console.error('âŒ Blockchain verifyBatch error:', error);
       return false;
     }
   }
@@ -476,28 +526,17 @@ class BlockchainService {
         timestamp: (await this.provider.getBlock(receipt.blockNumber)).timestamp,
       };
     } catch (error) {
-      console.error('❌ Get transaction error:', error);
+      console.error('âŒ Get transaction error:', error);
       return null;
     }
   }
 
   /**
-   * Mock transaction for development without blockchain
-   * @param {string} operation - Operation name
-   * @returns {object} Mock transaction details
+   * Deprecated: mock transactions are never returned. Callers must treat an
+   * unconfigured or failed chain write as off-chain/failed, not as success.
    */
   mockTransaction(operation) {
-    console.log(`⚠️  Using mock transaction for ${operation} (blockchain not configured)`);
-    
-    return {
-      success: true,
-      transactionHash: '0x' + Math.random().toString(16).substring(2, 66),
-      blockNumber: Math.floor(Math.random() * 1000000),
-      blockHash: '0x' + Math.random().toString(16).substring(2, 66),
-      gasUsed: Math.floor(Math.random() * 100000).toString(),
-      timestamp: Date.now(),
-      mock: true,
-    };
+    throw new Error(`Refusing to fabricate a mock blockchain transaction for ${operation}`);
   }
 
   /**
@@ -526,10 +565,13 @@ class BlockchainService {
         initialized: this.initialized,
       };
     } catch (error) {
-      console.error('❌ Get network info error:', error);
+      console.error('âŒ Get network info error:', error);
       return null;
     }
   }
 }
 
 module.exports = new BlockchainService();
+
+
+

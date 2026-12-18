@@ -1,0 +1,715 @@
+{
+  "title": "AgriChain Phase 7 public passport runtime verification",
+  "generatedAt": "2026-12-10T18:55:03.462Z",
+  "startedAt": "2026-12-10T18:55:01.805Z",
+  "durationMs": 1657,
+  "runTag": "mxhx2mct8his",
+  "environment": {
+    "root": "C:\\Users\\varsh\\Downloads\\AgriChain A Blockchain-Enabled Agricultural",
+    "rpcUrl": "http://127.0.0.1:8545",
+    "apiBase": "http://127.0.0.1:5000/api",
+    "frontendUrl": "http://localhost:3000",
+    "chainId": "31337"
+  },
+  "workflow": {
+    "batchId": "P7-mxhx2mct8his-zd1e",
+    "transactions": {
+      "registration": "0x2befd68fbd5bff8164db722bdf6b54381bf2c29c7485d802493fa912f7c83a60"
+    },
+    "deployments": {
+      "supplyChain": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      "chainId": "31337"
+    }
+  },
+  "checks": [
+    {
+      "id": "backend.health",
+      "description": "Backend health endpoint is available",
+      "passed": true,
+      "details": {
+        "apiBase": "http://127.0.0.1:5000/api"
+      }
+    },
+    {
+      "id": "chain.network",
+      "description": "Local chain is reachable with the expected chain ID",
+      "passed": true,
+      "details": {
+        "rpcUrl": "http://127.0.0.1:8545",
+        "chainId": "31337"
+      }
+    },
+    {
+      "id": "farmer.login",
+      "description": "Seeded farmer can authenticate",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Login successful"
+      }
+    },
+    {
+      "id": "admin.login",
+      "description": "Runtime administrator can authenticate",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Login successful"
+      }
+    },
+    {
+      "id": "actor.roles",
+      "description": "Authenticated actors have the expected roles",
+      "passed": true,
+      "details": {
+        "farmerRole": "Farmer",
+        "adminRole": "Admin"
+      }
+    },
+    {
+      "id": "farmer.wallet",
+      "description": "Seeded farmer wallet matches the local Hardhat signer",
+      "passed": true,
+      "details": {
+        "walletAddress": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8"
+      }
+    },
+    {
+      "id": "chain.batch.created",
+      "description": "A new batch was registered directly on the SupplyChain contract",
+      "passed": true,
+      "details": {
+        "batchId": "P7-mxhx2mct8his-zd1e",
+        "txHash": "0x2befd68fbd5bff8164db722bdf6b54381bf2c29c7485d802493fa912f7c83a60",
+        "blockNumber": 72
+      }
+    },
+    {
+      "id": "batch.register",
+      "description": "Backend registers the on-chain batch record",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Crop batch registered successfully"
+      }
+    },
+    {
+      "id": "batch.qr.canonical",
+      "description": "Stored QR URL uses the canonical public passport route",
+      "passed": true,
+      "details": {
+        "qrCodeUrl": "http://localhost:3000/passport/P7-mxhx2mct8his-zd1e"
+      }
+    },
+    {
+      "id": "passport.get",
+      "description": "Public passport is readable without authentication",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "passport.verified",
+      "description": "On-chain passport reports a verified state",
+      "passed": true,
+      "details": {
+        "verification": {
+          "state": "verified",
+          "verified": true,
+          "checkedAt": "2026-12-10T18:55:02.604Z",
+          "contractAddress": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "chainId": "31337",
+          "transactionHashes": [
+            "0x2befd68fbd5bff8164db722bdf6b54381bf2c29c7485d802493fa912f7c83a60",
+            "0x2befd68fbd5bff8164db722bdf6b54381bf2c29c7485d802493fa912f7c83a60",
+            "0x2befd68fbd5bff8164db722bdf6b54381bf2c29c7485d802493fa912f7c83a60"
+          ],
+          "message": "The batch identifier, metadata hash, and current owner match the configured SupplyChain contract.",
+          "chainRecord": {
+            "batchId": "P7-mxhx2mct8his-zd1e",
+            "ipfsHash": "QmPhase7Runtimemxhx2mct8hisMetadata",
+            "createdAt": "2026-12-10T18:55:30.000Z",
+            "updatedAt": "2026-12-10T18:55:30.000Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "passport.privacy",
+      "description": "Public passport omits farmer name, phone number, and wallet address",
+      "passed": true,
+      "details": {
+        "checkedValues": [
+          "John Farmer",
+          "+1234567890",
+          "0x70997970c51812dc3a010c7d01b50e0d17dc79c8"
+        ]
+      }
+    },
+    {
+      "id": "passport.producer",
+      "description": "Public passport exposes the producer organization but not private identity",
+      "passed": true,
+      "details": {
+        "producer": {
+          "displayName": "Green Farms",
+          "organization": "Green Farms",
+          "role": "Farmer"
+        }
+      }
+    },
+    {
+      "id": "passport.freshness",
+      "description": "Freshness is elapsed-time only and states that it is not an expiry guarantee",
+      "passed": true,
+      "details": {
+        "freshness": {
+          "available": true,
+          "harvestDate": "2026-12-06T00:00:00.000Z",
+          "elapsedDays": 4,
+          "band": "moderate",
+          "label": "Harvested within the last week",
+          "disclaimer": "Elapsed time is calculated from the recorded harvest date only. It is not a safety, expiry, or quality guarantee."
+        }
+      }
+    },
+    {
+      "id": "passport.timeline",
+      "description": "Public timeline contains recorded on-chain evidence",
+      "passed": true,
+      "details": {
+        "events": 1
+      }
+    },
+    {
+      "id": "passport.sustainability.placeholder",
+      "description": "Sustainability stays explicitly unavailable when no finalized assessment exists",
+      "passed": true,
+      "details": {
+        "sustainability": {
+          "available": false,
+          "status": "no-assessment",
+          "message": "No finalized sustainability assessment is available for this batch. No environmental score is being claimed.",
+          "disclaimer": "These figures are calculated from self-reported, estimated, measured, or independently verified records supplied by platform users. They are not a certification, not a full life-cycle assessment, and not a guarantee of environmental performance."
+        }
+      }
+    },
+    {
+      "id": "passport.unknown",
+      "description": "Unknown batch IDs return a clear 404 instead of a fabricated passport",
+      "passed": true,
+      "details": {
+        "status": 404,
+        "message": "Batch not found"
+      }
+    },
+    {
+      "id": "label.denied",
+      "description": "Label metadata requires authentication",
+      "passed": true,
+      "details": {
+        "status": 401
+      }
+    },
+    {
+      "id": "label.info",
+      "description": "Authorized farmer can read canonical label metadata",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "label.canonicalUrl",
+      "description": "Label canonical URL points to the public passport",
+      "passed": true,
+      "details": {
+        "canonicalUrl": "http://localhost:3000/passport/P7-mxhx2mct8his-zd1e"
+      }
+    },
+    {
+      "id": "label.warning",
+      "description": "Label metadata warns that QR labels do not prevent physical copying",
+      "passed": true,
+      "details": {
+        "labelWarning": "A QR label identifies a record. It cannot by itself prevent copying or prove that a physical product is genuine."
+      }
+    },
+    {
+      "id": "label.qr.public",
+      "description": "Public QR image is served as a PNG without authentication",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "contentType": "image/png",
+        "bytes": 3042
+      }
+    },
+    {
+      "id": "label.download",
+      "description": "Authorized farmer can download the printable QR PNG",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "contentType": "image/png",
+        "bytes": 3042
+      }
+    },
+    {
+      "id": "scan.record",
+      "description": "Public scan telemetry is accepted",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "scan.warnings",
+      "description": "Scan warnings flag payload mismatches without claiming counterfeiting",
+      "passed": true,
+      "details": {
+        "warningCodes": [
+          "payload-batch-mismatch",
+          "limited-scan-history"
+        ]
+      }
+    },
+    {
+      "id": "quality.invalid",
+      "description": "Invalid quality document hashes are rejected",
+      "passed": true,
+      "details": {
+        "status": 400
+      }
+    },
+    {
+      "id": "quality.uploaded",
+      "description": "Quality evidence can be registered by an authorized batch participant",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Quality document reference registered"
+      }
+    },
+    {
+      "id": "quality.not-certified",
+      "description": "Uploaded quality evidence is not presented as independently certified",
+      "passed": true,
+      "details": {
+        "document": {
+          "batchId": "P7-mxhx2mct8his-zd1e",
+          "documentType": "lab-report",
+          "title": "Runtime supplied lab report",
+          "fileName": "runtime-lab-report.pdf",
+          "mimeType": "application/pdf",
+          "fileSize": 2048,
+          "ipfsHash": "Qm11111111111111111111111111111111111111111111",
+          "documentHash": "",
+          "cidVersion": 0,
+          "digestAlgorithm": "sha256",
+          "canonicalizationVersion": 1,
+          "pinned": false,
+          "isPublic": true,
+          "storageStatus": "ipfs-reference",
+          "verificationStatus": "Uploaded",
+          "verificationBasis": "An IPFS reference was supplied by the uploader. It has not been independently verified in this phase.",
+          "txHash": "",
+          "evidenceId": "",
+          "evidenceTxHash": "",
+          "anchoredDigest": "",
+          "anchoredDigestAlgorithm": "",
+          "anchoredCanonicalizationVersion": null,
+          "evidenceStatus": "",
+          "notes": "",
+          "uploadedBy": "6b15683251ddaeda62a89c8c",
+          "recordedAt": "2026-12-10T18:55:02.828Z",
+          "_id": "6b1af586e59d27fbe3bad334",
+          "createdAt": "2026-12-10T18:55:02.829Z",
+          "updatedAt": "2026-12-10T18:55:02.829Z",
+          "__v": 0
+        }
+      }
+    },
+    {
+      "id": "feedback.submit",
+      "description": "Anonymous consumer feedback can be submitted for moderation",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Feedback submitted for moderation"
+      }
+    },
+    {
+      "id": "feedback.pending",
+      "description": "New feedback remains pending until administrator moderation",
+      "passed": true,
+      "details": {
+        "feedback": {
+          "id": "6b1af586e59d27fbe3bad33d",
+          "status": "Pending",
+          "verifiedPurchase": false,
+          "verificationBasis": "unverified",
+          "message": "Feedback is published only after administrator review. Verified purchase status is based on an order linked to the signed-in account, not on a physical product inspection."
+        }
+      }
+    },
+    {
+      "id": "feedback.public.before",
+      "description": "Pending feedback is not published automatically",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "feedback.public.before.count",
+      "description": "Public feedback summary is empty before moderation",
+      "passed": true,
+      "details": {
+        "summary": {
+          "count": 0,
+          "verifiedCount": 0,
+          "averageRating": null,
+          "recent": []
+        }
+      }
+    },
+    {
+      "id": "feedback.admin.queue",
+      "description": "Administrator can read the moderation queue",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "feedback.admin.found",
+      "description": "Submitted feedback appears in the administrator queue",
+      "passed": true,
+      "details": {
+        "feedbackId": "6b1af586e59d27fbe3bad33d"
+      }
+    },
+    {
+      "id": "feedback.approve",
+      "description": "Administrator can approve feedback",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Feedback approved"
+      }
+    },
+    {
+      "id": "feedback.clientHash.hidden",
+      "description": "Moderation and public responses do not expose the scan client hash",
+      "passed": true,
+      "details": {
+        "moderationStatus": "Approved"
+      }
+    },
+    {
+      "id": "feedback.public.after",
+      "description": "Approved feedback is published anonymously",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "feedback.public.after.count",
+      "description": "Approved feedback contributes to the public rating summary",
+      "passed": true,
+      "details": {
+        "summary": {
+          "count": 1,
+          "verifiedCount": 0,
+          "averageRating": 4,
+          "recent": [
+            {
+              "rating": 4,
+              "freshnessRating": 5,
+              "packagingRating": 4,
+              "issueType": "none",
+              "comment": "Phase 7 runtime consumer feedback",
+              "verifiedPurchase": false,
+              "displayName": "Anonymous consumer",
+              "createdAt": "2026-12-10T18:55:02.852Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "analytics.denied",
+      "description": "Passport analytics requires administrator authentication",
+      "passed": true,
+      "details": {
+        "status": 401
+      }
+    },
+    {
+      "id": "analytics.admin",
+      "description": "Administrator can read aggregate scan analytics",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "analytics.aggregate",
+      "description": "Analytics are aggregate-only and omit consumer identity and network addresses",
+      "passed": true,
+      "details": {
+        "totalScans": 5,
+        "sources": [
+          {
+            "source": "manual",
+            "count": 5
+          }
+        ],
+        "privacy": "Aggregate scan data only. No consumer identity, raw IP address, precise location, or client hash is returned."
+      }
+    },
+    {
+      "id": "recall.create",
+      "description": "Administrator can issue a public recall",
+      "passed": true,
+      "details": {
+        "status": 201,
+        "expected": [
+          201
+        ],
+        "message": "Recall issued. Blockchain evidence was preserved in the recall audit trail."
+      }
+    },
+    {
+      "id": "recall.snapshot",
+      "description": "Recall audit record preserves the blockchain registration snapshot",
+      "passed": true,
+      "details": {
+        "recall": {
+          "batchId": "P7-mxhx2mct8his-zd1e",
+          "reason": "Phase 7 runtime quality deviation",
+          "description": "",
+          "severity": "High",
+          "status": "Active",
+          "consumerMessage": "Do not consume this batch until further notice.",
+          "publicNote": "",
+          "internalNotes": "Phase 7 runtime recall audit note",
+          "actionTaken": "Distribution paused",
+          "resolution": "",
+          "issuedBy": "6b1639dd037affebcb4db32e",
+          "issuedAt": "2026-12-10T18:55:02.955Z",
+          "blockchainSnapshot": {
+            "contractAddress": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+            "chainId": "31337",
+            "registrationTxHash": "0x2befd68fbd5bff8164db722bdf6b54381bf2c29c7485d802493fa912f7c83a60",
+            "chainEvents": [
+              {
+                "action": "batch-registered",
+                "eventName": "BatchCreated",
+                "txHash": "0x2befd68fbd5bff8164db722bdf6b54381bf2c29c7485d802493fa912f7c83a60",
+                "blockNumber": 72,
+                "actorRole": "Farmer",
+                "timestamp": "2026-12-10T18:55:30.000Z"
+              }
+            ],
+            "capturedAt": "2026-12-10T18:55:02.956Z"
+          },
+          "auditTrail": [
+            {
+              "action": "Recall issued",
+              "actor": "6b1639dd037affebcb4db32e",
+              "actorRole": "Admin",
+              "notes": "Phase 7 runtime recall audit note",
+              "timestamp": "2026-12-10T18:55:02.956Z"
+            }
+          ],
+          "_id": "6b1af586e59d27fbe3bad364",
+          "createdAt": "2026-12-10T18:55:02.958Z",
+          "updatedAt": "2026-12-10T18:55:02.958Z",
+          "__v": 0
+        }
+      }
+    },
+    {
+      "id": "recall.passport.active",
+      "description": "Active recall is surfaced on the public passport",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "recall.passport.active.flag",
+      "description": "Active recall warning message is visible to consumers",
+      "passed": true,
+      "details": {
+        "recall": {
+          "active": true,
+          "severity": "High",
+          "message": "Do not consume this batch until further notice.",
+          "issuedAt": "2026-12-10T18:55:02.955Z",
+          "records": [
+            {
+              "id": "6b1af586e59d27fbe3bad364",
+              "severity": "High",
+              "status": "Active",
+              "reason": "Phase 7 runtime quality deviation",
+              "consumerMessage": "Do not consume this batch until further notice.",
+              "publicNote": "",
+              "resolution": "",
+              "issuedAt": "2026-12-10T18:55:02.955Z",
+              "resolvedAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "recall.resolve",
+      "description": "Administrator can resolve a recall with an audit note",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ],
+        "message": "Recall updated"
+      }
+    },
+    {
+      "id": "recall.passport.resolved",
+      "description": "Resolved passport remains readable after the active recall ends",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "recall.history.preserved",
+      "description": "Resolved recall history is preserved with its resolution",
+      "passed": true,
+      "details": {
+        "recall": {
+          "active": false,
+          "severity": "",
+          "message": "",
+          "issuedAt": null,
+          "records": [
+            {
+              "id": "6b1af586e59d27fbe3bad364",
+              "severity": "High",
+              "status": "Resolved",
+              "reason": "Phase 7 runtime quality deviation",
+              "consumerMessage": "Do not consume this batch until further notice.",
+              "publicNote": "",
+              "resolution": "Retested and withdrawn from sale",
+              "issuedAt": "2026-12-10T18:55:02.955Z",
+              "resolvedAt": "2026-12-10T18:55:03.064Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "recall.register",
+      "description": "Administrator can read the recall audit register",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "expected": [
+          200
+        ]
+      }
+    },
+    {
+      "id": "recall.auditTrail",
+      "description": "Recall audit trail retains both issue and resolution actions",
+      "passed": true,
+      "details": {
+        "auditEntries": 2,
+        "chainEvents": 1
+      }
+    },
+    {
+      "id": "frontend.routes",
+      "description": "Frontend serves the scan, passport, and admin passport routes",
+      "passed": true,
+      "details": {
+        "statuses": [
+          200,
+          200,
+          200
+        ],
+        "paths": [
+          "/scan",
+          "/passport/P7-mxhx2mct8his-zd1e",
+          "/dashboard/admin/passport"
+        ]
+      }
+    },
+    {
+      "id": "frontend.bundle",
+      "description": "Frontend development bundle contains the Phase 7 scan, passport, and admin screens",
+      "passed": true,
+      "details": {
+        "status": 200,
+        "bytes": 7934819
+      }
+    }
+  ],
+  "summary": {
+    "total": 52,
+    "passed": 52,
+    "failed": 0,
+    "status": "PASSED"
+  },
+  "fatalError": null
+}

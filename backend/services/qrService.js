@@ -46,18 +46,26 @@ class QRService {
   }
 
   /**
+   * Canonical public passport URL for QR labels.
+   * @param {string} batchId - Batch identifier
+   * @returns {string} Public passport URL
+   */
+  getPassportUrl(batchId) {
+    const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
+    return `${frontendUrl}/passport/${encodeURIComponent(batchId)}`;
+  }
+
+  /**
    * Generate batch QR code data
    * @param {string} batchId - Batch identifier
    * @param {string} contractAddress - Smart contract address
    * @returns {object} QR data object
    */
   generateBatchQRData(batchId, contractAddress) {
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    
     return {
       batchId,
       contractAddress,
-      url: `${frontendUrl}/batch/${batchId}`,
+      url: this.getPassportUrl(batchId),
       timestamp: new Date().toISOString(),
     };
   }

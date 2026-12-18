@@ -24,20 +24,18 @@ import {
   Truck,
   Store,
   Package,
-  Award,
   Shield,
-  ExternalLink,
   Info,
   ArrowRight,
   Leaf,
-  Sun,
-  Droplets,
 } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { batchAPI } from '../../services/api';
+
+const isRealTxHash = (hash) => /^0x[a-fA-F0-9]{64}$/.test(String(hash || ''));
 
 const ConsumerDashboard = () => {
   const navigate = useNavigate();
@@ -62,7 +60,11 @@ const ConsumerDashboard = () => {
       const response = await batchAPI.getBatchById(searchQuery.trim());
       
       if (response.success) {
-        setBatch(response.data);
+        setBatch({
+          ...response.data.batch,
+          provenance: response.data.provenance,
+          blockchain: response.data.blockchain,
+        });
         setShowTimeline(true);
       }
     } catch (err) {
@@ -100,6 +102,21 @@ const ConsumerDashboard = () => {
       Consumer: ShoppingBag,
     };
     return icons[role] || User;
+  };
+
+  const provenance = batch?.provenance;
+  const getProvenanceBadge = () => {
+    const status = provenance?.status || 'off-chain';
+    if (status === 'confirmed') {
+      return { label: 'On-chain verified', className: 'text-green-600', icon: CheckCircle };
+    }
+    if (status === 'pending') {
+      return { label: 'On-chain pending verification', className: 'text-amber-600', icon: Info };
+    }
+    if (status === 'legacy-demo') {
+      return { label: 'Demo record (not on-chain)', className: 'text-gray-600', icon: Info };
+    }
+    return { label: 'Off-chain record', className: 'text-gray-600', icon: Info };
   };
 
   /**
@@ -225,9 +242,12 @@ const ConsumerDashboard = () => {
                       {batch.batchId}
                     </p>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <CheckCircle className="w-6 h-6 text-green-500" />
-                    <span className="font-semibold text-green-600">Verified</span>
+                  <div className={`flex items-center space-x-2 ${getProvenanceBadge().className}`}>
+                    {(() => {
+                      const Icon = getProvenanceBadge().icon;
+                      return <Icon className="w-6 h-6" />;
+                    })()}
+                    <span className="font-semibold">{getProvenanceBadge().label}</span>
                   </div>
                 </div>
 
@@ -251,7 +271,7 @@ const ConsumerDashboard = () => {
                     <div>
                       <p className="text-sm text-gray-600">Origin</p>
                       <p className="text-lg font-semibold text-gray-900">
-                        {batch.origin || 'Farm Location'}
+                        {batch.farmer?.farmerProfile?.farmLocation || batch.location || 'Not specified'}
                       </p>
                     </div>
                   </div>
@@ -263,7 +283,7 @@ const ConsumerDashboard = () => {
                     <div>
                       <p className="text-sm text-gray-600">Harvested</p>
                       <p className="text-lg font-semibold text-gray-900">
-                        {formatDate(batch.timestamp)}
+                        {batch.createdAt ? formatDate(batch.createdAt) : 'Not available'}
                       </p>
                     </div>
                   </div>
@@ -292,28 +312,14 @@ const ConsumerDashboard = () => {
                           <p className="text-lg font-semibold text-gray-900">{batch.farmer.organization}</p>
                         </div>
                       )}
-                      {batch.farmer.location && (
+                      {batch.farmer.farmerProfile?.farmLocation && (
                         <div>
                           <p className="text-sm text-gray-600 mb-1">Farm Location</p>
-                          <p className="text-lg font-semibold text-gray-900">{batch.farmer.location}</p>
+                          <p className="text-lg font-semibold text-gray-900">{batch.farmer.farmerProfile.farmLocation}</p>
                         </div>
                       )}
                     </div>
 
-                    <div className="mt-6 flex flex-wrap gap-2">
-                      <span className="inline-flex items-center px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">
-                        <Sun className="w-4 h-4 mr-1" />
-                        Organic Certified
-                      </span>
-                      <span className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">
-                        <Droplets className="w-4 h-4 mr-1" />
-                        Sustainable Practices
-                      </span>
-                      <span className="inline-flex items-center px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-medium">
-                        <Award className="w-4 h-4 mr-1" />
-                        Quality Assured
-                      </span>
-                    </div>
                   </div>
                 </Card>
               )}
@@ -384,7 +390,7 @@ const ConsumerDashboard = () => {
                                   <span>{event.location}</span>
                                 </div>
                               )}
-                              {event.blockchainHash && (
+                              {isRealTxHash(event.blockchainHash) && (
                                 <div className="mt-2 flex items-center space-x-2 text-xs text-gray-500">
                                   <Shield className="w-3 h-3" />
                                   <span className="font-mono">{event.blockchainHash.substring(0, 20)}...</span>
@@ -404,37 +410,41 @@ const ConsumerDashboard = () => {
                 )}
               </Card>
 
-              {/* Blockchain Verification */}
-              {batch.blockchainTxHash && (
+              {/* Provenance */}
+              {provenance && (
                 <Card>
                   <div className="flex items-center space-x-3 mb-6">
                     <div className="p-3 bg-purple-100 rounded-lg">
                       <Shield className="w-6 h-6 text-purple-600" />
                     </div>
-                    <h3 className="text-xl font-bold text-gray-900">Blockchain Verification</h3>
+                    <h3 className="text-xl font-bold text-gray-900">Provenance</h3>
                   </div>
 
                   <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-6">
                     <div className="flex items-start space-x-4">
-                      <CheckCircle className="w-6 h-6 text-green-500 flex-shrink-0 mt-1" />
+                      <Info className="w-6 h-6 text-purple-500 flex-shrink-0 mt-1" />
                       <div className="flex-1">
                         <p className="font-semibold text-gray-900 mb-2">
-                          This product is verified on the blockchain
+                          {provenance.status === 'confirmed'
+                            ? 'This batch is recorded on the blockchain'
+                            : provenance.status === 'legacy-demo'
+                            ? 'This is a historical demo record and is not on-chain'
+                            : provenance.status === 'pending'
+                            ? 'A blockchain transaction exists but has not been independently verified yet'
+                            : 'This batch is stored off-chain only'}
                         </p>
-                        <p className="text-sm text-gray-600 mb-4">
-                          Every transaction in this product's journey has been recorded on an immutable blockchain ledger, ensuring complete transparency and authenticity.
-                        </p>
-                        <div className="bg-white rounded-lg p-3">
-                          <p className="text-xs text-gray-600 mb-1">Transaction Hash</p>
-                          <div className="flex items-center justify-between">
-                            <code className="text-sm font-mono text-gray-900">
-                              {batch.blockchainTxHash}
+                        {provenance.txHash ? (
+                          <div className="bg-white rounded-lg p-3">
+                            <p className="text-xs text-gray-600 mb-1">Transaction Hash</p>
+                            <code className="text-sm font-mono text-gray-900 break-all">
+                              {provenance.txHash}
                             </code>
-                            <button className="ml-2 p-2 hover:bg-gray-100 rounded transition-colors">
-                              <ExternalLink className="w-4 h-4 text-gray-600" />
-                            </button>
                           </div>
-                        </div>
+                        ) : (
+                          <p className="text-sm text-gray-600">
+                            No on-chain transaction hash is available.
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
