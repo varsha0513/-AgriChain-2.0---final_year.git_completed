@@ -19,10 +19,17 @@ frontend/.env.*
 *.key
 *.p12
 *.pfx
+*.p8
+*.jks
+*.der
 *.keystore
 *private-key*
 *mnemonic*
 *secret*.*
+credentials.json
+credentials.*.json
+service-account*.json
+firebase-adminsdk*.json
 !backend/**/secret*.js
 !frontend/**/secret*.js
 
@@ -35,6 +42,11 @@ coverage/
 .tmp/
 temp/
 *.tmp
+*.temp
+*.orig
+*.rej
+*.old
+*.pid
 
 # Deployment / runtime state
 deployment.json
@@ -54,11 +66,19 @@ backend/.data/
 # Local backups / DB / sensitive exports (may contain credentials, hashes, evidence)
 backups/
 *.bak
+*.bak.*
+*.backup
+*.backup.*
 *.dump
 *.sqlite
 *.sqlite3
 *.db
 *.mongodb
+*.wt
+*.ldb
+*.sst
+WiredTiger*
+mongod.lock
 data/
 mongo-data/
 mongodata/
@@ -79,3 +99,4 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+*~

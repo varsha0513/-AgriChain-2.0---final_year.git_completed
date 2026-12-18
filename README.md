@@ -2,6 +2,8 @@
 
 **Working local prototype** for agricultural supply chain transparency and related AgriChain 2.0 modules. Runs on a local Hardhat chain (no Sepolia/public deployment). Public/mainnet claims, production operations, and full browser E2E/CI automation are not implemented.
 
+**GitHub repository:** [varsha0513/-AgriChain-2.0---final_year.git_completed](https://github.com/varsha0513/-AgriChain-2.0---final_year.git_completed.git)
+
 ## Current Project Status (2026-12-18)
 
 ### Completed
@@ -14,6 +16,9 @@
 - **Latest safe local regression evidence (2026-12-18, no DB/chain reset):** blockchain contract tests `103/103` pass; backend unit tests `10 suites / 85 tests` pass; backend integration tests `5 suites / 33 tests` pass. Frontend production build previously passed (warnings only).
 
 ### Pending (Phase 10 - paused)
+
+Phase 10 development is paused. No Phase 10 feature work is included in this stabilization snapshot.
+
 - **Phase 10A blocker:** shared local Hardhat node is currently down; in-memory chain state persistence/recovery strategy requires explicit approval before restart/redeploy decisions (no reset/redeploy performed).
 - **Runtime re-verification pending:** Phase 4-9 runtime verifiers need services up and authorized env-only admin credentials; cannot run in this paused state.
 - **Backup restore validation pending:** isolated restore drill from `backups/phase9-stabilization-20261211-214357/` into a uniquely named DB (not executed).
